@@ -1,0 +1,13 @@
+# Configuration yamllint : règles par défaut, assouplies sur la forme
+extends: default
+
+rules:
+  line-length: disable          # longues lignes de commandes dans le compose et la CI
+  document-start: disable       # pas de "---" obligatoire en tête de fichier
+  truthy:
+    check-keys: false           # "on:" de GitHub Actions n'est pas un booléen
+  comments:
+    min-spaces-from-content: 1
+
+ignore: |
+  .git/
