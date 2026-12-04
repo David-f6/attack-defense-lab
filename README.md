@@ -326,6 +326,8 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 ![Dashboard SSH](docs/screenshots/ssh.png)
 ![Dashboard Suricata](docs/screenshots/suricata.png)
 ![Dashboard Web](docs/screenshots/web.png)
+![Exemple Test](docs/screenshots/test.png)
+
 
 
 ---
