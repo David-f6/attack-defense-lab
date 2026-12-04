@@ -59,7 +59,7 @@ jobs:
       - name: Option ET Open (make et) compatible avec les règles du lab
         run: |
           docker compose -f docker-compose.yml -f docker-compose.et.yml config --quiet
-          docker run --rm -v et:/var/lib/suricata --entrypoint suricata-update jasonish/suricata:8.0 -q
+          docker run --rm -v et:/var/lib/suricata --entrypoint suricata-update jasonish/suricata:8.0 -q --no-reload
           docker run --rm -v "$PWD/detection/suricata/rules:/lab-rules:ro" -v et:/var/lib/suricata \
             jasonish/suricata:8.0 -T -s /lab-rules/local.rules -l /tmp
 

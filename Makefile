@@ -65,7 +65,7 @@ mitre: ## Régénère la carte MITRE ATT&CK (docs/mitre/attack-layer.json)
 	python3 tools/mitre_layer.py
 
 et: ## Ajoute les règles Emerging Threats Open (des dizaines de milliers de règles)
-	docker run --rm -v adlab-suricata-et:/var/lib/suricata --entrypoint suricata-update jasonish/suricata:8.0
+	docker run --rm -v adlab-suricata-et:/var/lib/suricata --entrypoint suricata-update jasonish/suricata:8.0 --no-reload
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.et.yml up -d suricata
 
 et-off: ## Revient aux seules règles du lab
