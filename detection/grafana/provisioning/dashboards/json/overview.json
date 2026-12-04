@@ -354,7 +354,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "{service=\"dvwa\"} |~ \"HTTP/1\"",
+          "expr": "{service=\"dvwa\"} |~ \"HTTP/1\" != \"internal dummy connection\"",
           "queryType": "range"
         },
         {
