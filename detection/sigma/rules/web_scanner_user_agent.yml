@@ -1,0 +1,26 @@
+title: User-Agent d'un outil de scan web
+id: 3a6d1e0b-5c1f-4f8e-9b7a-2d4c6e8f0a14
+status: experimental
+description: Requête HTTP portant le User-Agent par défaut d'un scanner (nmap NSE, gobuster, sqlmap, Nikto).
+references:
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/01-port-scan/README.md
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/05-web-discovery/README.md
+author: David-f6
+date: 2026-12-04
+tags:
+  - attack.reconnaissance
+  - attack.t1595.002
+  - attack.t1595.003
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-user-agent|contains:
+      - 'Nmap Scripting Engine'
+      - 'gobuster'
+      - 'sqlmap'
+      - 'Nikto'
+  condition: selection
+falsepositives:
+  - Scan de vulnérabilités autorisé
+level: medium

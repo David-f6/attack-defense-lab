@@ -1,0 +1,21 @@
+title: Brute force SSH (plus de 5 échecs en 5 minutes)
+id: 3a6d1e0b-5c1f-4f8e-9b7a-2d4c6e8f0a12
+status: experimental
+description: Corrélation Sigma (event_count) sur la règle des échecs de mot de passe.
+references:
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/02-ssh-bruteforce/README.md
+author: David-f6
+date: 2026-12-04
+correlation:
+  type: event_count
+  rules:
+    - adlab_ssh_failed_password
+  timespan: 5m
+  condition:
+    gt: 5
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+falsepositives:
+  - Script d'administration mal configuré
+level: high

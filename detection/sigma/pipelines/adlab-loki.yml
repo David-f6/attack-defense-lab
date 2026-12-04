@@ -1,0 +1,44 @@
+# Pipeline pySigma : traduit les champs et sources génériques de Sigma
+# vers les labels et le format de logs du lab (Loki).
+name: adlab-loki
+priority: 30
+transformations:
+  # Sigma "linux / sshd" -> flux Loki du conteneur ssh-weak
+  - id: sshd_logsource
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{service="ssh-weak"}'
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: sshd
+
+  # Sigma "webserver" -> logs d'accès de DVWA (Apache) et de Juice Shop
+  - id: web_logsource
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{service=~"dvwa|juice-shop"}'
+    rule_conditions:
+      - type: logsource
+        category: webserver
+
+  # Les deux écrivent au format "combined" : on le découpe avec le parser pattern de Loki
+  - id: web_parser
+    type: set_custom_attribute
+    attribute: loki_parser
+    value: 'pattern `<client> - <_> [<_>] "<method> <uri> <_>" <status> <_> "<_>" "<ua>"`'
+    rule_conditions:
+      - type: logsource
+        category: webserver
+
+  # Noms de champs Sigma (taxonomie webserver) -> champs extraits par le pattern
+  - id: web_fields
+    type: field_name_mapping
+    mapping:
+      cs-method: method
+      cs-uri: uri
+      cs-user-agent: ua
+      sc-status: status
+    rule_conditions:
+      - type: logsource
+        category: webserver

@@ -1,0 +1,22 @@
+title: Accès à un fichier de sauvegarde ou de secrets
+id: 3a6d1e0b-5c1f-4f8e-9b7a-2d4c6e8f0a17
+status: experimental
+description: URL qui vise une extension sensible (.bak, .sql, .env, .kdbx...) ou contient un octet nul encodé.
+references:
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/06-sensitive-files/README.md
+author: David-f6
+date: 2026-12-04
+tags:
+  - attack.discovery
+  - attack.t1083
+logsource:
+  category: webserver
+detection:
+  extension:
+    cs-uri|re|i: '.*\.(bak|old|orig|kdbx|sql|env)(\?|%|$).*'
+  nullbyte:
+    cs-uri|re: '.*%(25)?00.*'
+  condition: extension or nullbyte
+falsepositives:
+  - Rares ; un fichier .sql peut être servi volontairement
+level: medium
