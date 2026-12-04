@@ -92,6 +92,7 @@ flowchart LR
 | Dashboard Grafana provisionné | ✅ fait |
 | 6 scénarios documentés (`/scenarios`) + 14 règles Suricata | ✅ fait |
 | Script de detection testing (Python) | ✅ fait |
+| Alerting Grafana as code (5 règles LogQL, panneau d'alertes) | ✅ fait |
 | Profil `full` : cibles FTP/SMB + Metasploit | 📋 prévu |
 | CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | ✅ fait |
 
@@ -231,6 +232,21 @@ Résultat : 14/14 détections confirmées
 ```
 
 Le script [`tests/detection_test.py`](tests/detection_test.py) rejoue chaque scénario depuis Kali, lit `eve.json` et échoue si une alerte attendue manque. C'est un **test de non-régression des détections** : après chaque modification de règle, on sait immédiatement si on a cassé quelque chose.
+
+
+### 8. Alertes Grafana : de la détection à la notification
+
+Les règles d'alerte sont provisionnées comme le reste ([`rules.yml`](detection/grafana/provisioning/alerting/rules.yml)) et évaluées chaque minute par Grafana :
+
+| Alerte | Requête LogQL (résumé) | Seuil | Sévérité |
+|---|---|---|---|
+| Brute force SSH | `Failed password` sur ssh-weak, 5 min | > 5 | critical |
+| Connexion SSH réussie | `Accepted password` sur ssh-weak, 5 min | > 0 | warning |
+| Attaque web | alertes Suricata `Web Application Attack`, par IP source | > 0 | critical |
+| Reconnaissance | alertes Suricata `Attempted Information Leak`, par IP source | > 0 | warning |
+| Tempête d'alertes | toutes les alertes Suricata, par IP source | > 50 | critical |
+
+Chaque règle suit le modèle **A → B → C** : A interroge Loki, B réduit le résultat à un nombre, C le compare au seuil. Le `sum by (src_ip)` crée **une alerte par attaquant** (alerting multidimensionnel). Après `make test`, elles passent en *Firing* dans **Alerting → Alert rules** et dans le dernier panneau du dashboard.
 
 ---
 
