@@ -99,6 +99,7 @@ flowchart LR
 | Carte MITRE ATT&CK Navigator générée depuis les règles | ✅ fait |
 | Playbooks de réponse à incident (5 alertes) | ✅ fait |
 | Règles Emerging Threats Open (option `make et`) | ✅ fait |
+| Détection hôte (Falco) : webshell, recon, privesc | ✅ fait |
 
 ---
 

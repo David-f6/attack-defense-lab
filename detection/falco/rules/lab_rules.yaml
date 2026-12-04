@@ -1,0 +1,92 @@
+# =====================================================================
+# Règles Falco du lab - détection hôte
+# Fichier autonome : on redéfinit nos macros pour ne charger que ce fichier
+# (pas les règles par défaut de Falco, trop bavardes pour un lab).
+# =====================================================================
+
+# --- Macros de base (équivalent des macros par défaut de Falco) ---
+- macro: lab_spawned_process
+  condition: (evt.type in (execve, execveat) and evt.dir=<)
+
+- macro: lab_open_read
+  condition: >
+    (evt.type in (open, openat, openat2) and evt.is_open_read=true
+     and fd.typechar='f')
+
+- macro: lab_in_target
+  condition: (container.id != host and container.name startswith "adlab-")
+
+# --- Listes de processus ---
+- list: lab_web_server_procs
+  items: [apache2, httpd, php, php-fpm, nginx, node]
+
+- list: lab_shell_binaries
+  items: [bash, sh, dash, ash, zsh, ksh]
+
+- list: lab_recon_binaries
+  items: [id, whoami, uname, hostname, cat, head, tail, env, printenv,
+          netstat, ss, ps, ifconfig, ip, nc, ncat, netcat, curl, wget,
+          nmap, find, which]
+
+- list: lab_privesc_binaries
+  items: [sudo, su, pkexec, chmod, chown, setcap]
+
+# --- Règle 1 : webshell (un serveur web lance un interpréteur) ---
+# Signature d'une injection de commandes : apache/php/node fork un shell.
+- rule: LAB webshell - shell lance par un serveur web
+  desc: >
+    Un processus serveur web a lancé un interpréteur de commandes.
+    C'est la trace d'une injection de commandes ou d'un webshell,
+    invisible pour l'IDS réseau (requête HTTP banale).
+  condition: >
+    lab_spawned_process and lab_in_target
+    and proc.pname in (lab_web_server_procs)
+    and proc.name in (lab_shell_binaries)
+  output: >
+    LAB webshell: shell lance par le serveur web
+    (parent=%proc.pname cmd=%proc.cmdline user=%user.name container=%container.name)
+  priority: CRITICAL
+  tags: [lab, mitre_execution, T1059]
+
+# --- Règle 2 : reconnaissance post-exploitation ---
+- rule: LAB recon - commande de reconnaissance post-exploitation
+  desc: >
+    Exécution d'un binaire de reconnaissance (id, uname, cat...) depuis
+    un shell ou un serveur web dans une cible : l'attaquant explore la machine.
+  condition: >
+    lab_spawned_process and lab_in_target
+    and proc.name in (lab_recon_binaries)
+    and proc.pname in (lab_web_server_procs, lab_shell_binaries)
+  output: >
+    LAB recon: reconnaissance dans la cible
+    (cmd=%proc.cmdline parent=%proc.pname user=%user.name container=%container.name)
+  priority: WARNING
+  tags: [lab, mitre_discovery, T1082, T1083]
+
+# --- Règle 3 : tentative d'élévation de privilèges ---
+- rule: LAB privesc - tentative d'elevation de privileges
+  desc: >
+    Appel à sudo, su, pkexec ou modification de droits depuis un shell
+    ou un serveur web : tentative de passer root dans la cible.
+  condition: >
+    lab_spawned_process and lab_in_target
+    and proc.name in (lab_privesc_binaries)
+    and proc.pname in (lab_web_server_procs, lab_shell_binaries)
+  output: >
+    LAB privesc: tentative d'elevation de privileges
+    (cmd=%proc.cmdline parent=%proc.pname user=%user.name container=%container.name)
+  priority: CRITICAL
+  tags: [lab, mitre_privilege_escalation, T1548]
+
+# --- Règle 4 : lecture d'un fichier de secrets ---
+- rule: LAB secrets - lecture d'un fichier sensible
+  desc: Lecture de /etc/shadow ou d'une cle privée dans une cible.
+  condition: >
+    lab_open_read and lab_in_target
+    and (fd.name=/etc/shadow or fd.name endswith "id_rsa"
+         or fd.name endswith ".kdbx")
+  output: >
+    LAB secrets: lecture d'un fichier sensible
+    (fichier=%fd.name proc=%proc.name container=%container.name)
+  priority: CRITICAL
+  tags: [lab, mitre_credential_access, T1552.001]
