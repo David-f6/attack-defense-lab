@@ -155,6 +155,7 @@
         "showUnfilled": true,
         "minVizHeight": 16,
         "maxVizHeight": 24,
+        "sizing": "manual",
         "text": {
           "titleSize": 12,
           "valueSize": 14
@@ -233,6 +234,7 @@
         "showUnfilled": true,
         "minVizHeight": 16,
         "maxVizHeight": 24,
+        "sizing": "manual",
         "text": {
           "titleSize": 12,
           "valueSize": 14
