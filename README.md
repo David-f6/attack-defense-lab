@@ -339,11 +339,43 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 ## Captures d'écran
 
 ![Dashboard Grafana](docs/screenshots/dashboard.png)
-![Dashboard SSH](docs/screenshots/ssh.png)
-![Dashboard Suricata](docs/screenshots/suricata.png)
-![Dashboard Web](docs/screenshots/web.png)
-![Exemple Test](docs/screenshots/test.png)
 
+
+
+
+
+
+![Dashboard SSH](docs/screenshots/ssh.png)
+
+
+
+
+
+
+![Dashboard Suricata](docs/screenshots/suricata.png)
+
+
+
+
+
+
+![Dashboard Web](docs/screenshots/web.png)
+
+
+
+
+
+
+
+![Dashboard Alertes](docs/screenshots/alerting.png)
+
+
+
+
+
+
+
+![Exemple Test](docs/screenshots/test.png)
 
 
 ---
