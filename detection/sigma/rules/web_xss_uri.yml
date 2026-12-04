@@ -1,0 +1,22 @@
+title: Cross-site scripting dans l'URL
+id: 3a6d1e0b-5c1f-4f8e-9b7a-2d4c6e8f0a16
+status: experimental
+description: "Balise HTML active ou schéma javascript: dans l'URL, encodé ou non."
+references:
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/04-xss/README.md
+author: David-f6
+date: 2026-12-04
+tags:
+  - attack.execution
+  - attack.t1059.007
+logsource:
+  category: webserver
+detection:
+  tag:
+    cs-uri|re|i: '.*(<|%3c)(\s|%20|\+)*(script|iframe|svg|img|body).*'
+  scheme:
+    cs-uri|re|i: '.*javascript(:|%3a).*'
+  condition: tag or scheme
+falsepositives:
+  - Application qui transporte du HTML dans ses paramètres
+level: high

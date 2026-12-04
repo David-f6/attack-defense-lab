@@ -84,7 +84,7 @@ loki.source.docker "lab" {
 
 // ---------- 3. Juice Shop : logs d'accès HTTP (fichiers) ----------
 local.file_match "juice" {
-  path_targets = [{"__path__" = "/var/log/juice-shop/access.log*", "job" = "juice-shop"}]
+  path_targets = [{"__path__" = "/var/log/juice-shop/access.log*", "job" = "juice-shop", "service" = "juice-shop"}]
 }
 
 loki.source.file "juice" {

@@ -32,6 +32,10 @@ jobs:
           ruff format --check tests/
       - name: shellcheck
         run: shellcheck network/router/entrypoint.sh targets/ssh-weak/entrypoint.sh attacker/kali/entrypoint.sh
+      - name: Règles Sigma (conversion en LogQL)
+        run: |
+          pip install sigma-cli==4.1.1 pysigma-backend-loki==0.17.0
+          sigma convert -t loki -p detection/sigma/pipelines/adlab-loki.yml detection/sigma/rules/
       - name: Plan du detection testing
         run: python3 tests/detection_test.py --list
 

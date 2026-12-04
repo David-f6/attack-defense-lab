@@ -260,6 +260,28 @@ Chaque règle suit le modèle **A → B → C** : A interroge Loki, B réduit le
 
 La *tempête d'alertes* reste normalement au repos : un `make test` complet produit une trentaine d'alertes, sous le seuil de 50.
 
+
+### 9. Règles Sigma : des détections portables
+
+Suricata surveille le réseau. Les logs applicatifs (sshd, Apache, Juice Shop) ont aussi leurs règles, écrites en [**Sigma**](https://sigmahq.io), le format standard et indépendant du SIEM : une même règle se traduit en LogQL, Splunk SPL, Elastic ou Sentinel KQL.
+
+| Règle | Source | MITRE ATT&CK | Niveau |
+|---|---|---|---|
+| Échec d'authentification SSH | sshd | T1110.001 | low |
+| Brute force SSH (corrélation : > 5 échecs en 5 min) | sshd | T1110.001 | high |
+| Connexion SSH réussie | sshd | T1078 | medium |
+| User-Agent d'outil de scan | Apache, Juice Shop | T1595.002, T1595.003 | medium |
+| Injection SQL UNION SELECT | Apache, Juice Shop | T1190 | high |
+| XSS dans l'URL | Apache, Juice Shop | T1059.007 | high |
+| Fichier de sauvegarde ou octet nul | Apache, Juice Shop | T1083 | medium |
+
+```bash
+pipx install sigma-cli && pipx inject sigma-cli pysigma-backend-loki
+make sigma        # affiche la requête LogQL de chaque règle
+```
+
+Le *pipeline* [`adlab-loki.yml`](detection/sigma/pipelines/adlab-loki.yml) fait le lien entre la taxonomie générique de Sigma (`cs-uri`, `cs-user-agent`, `linux/sshd`...) et le lab : choix du flux Loki et découpage du format de log *combined* avec le parser `pattern`. La CI convertit toutes les règles à chaque push : une règle invalide casse le build.
+
 ---
 
 ## Scénarios
@@ -289,6 +311,7 @@ attack-defense-lab/
 ├── targets/ssh-weak/             # serveur SSH volontairement faible
 ├── detection/
 │   ├── suricata/rules/           # règles Suricata perso
+│   ├── sigma/                    # règles Sigma (logs) + pipeline vers Loki
 │   ├── alloy/config.alloy        # collecte des logs vers Loki
 │   ├── loki/loki.yml             # stockage des logs
 │   └── grafana/provisioning/     # datasource, dashboard et alertes en tant que code

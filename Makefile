@@ -10,7 +10,7 @@ SHELL := /bin/bash
 
 COMPOSE := docker compose
 
-.PHONY: help check env up down reset ps logs shell test
+.PHONY: help check env up down reset ps logs shell test sigma
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -57,3 +57,6 @@ shell: ## Ouvre un shell dans le conteneur Kali
 
 test: ## Rejoue les scénarios et vérifie les alertes (ARGS="--only 03")
 	python3 tests/detection_test.py $(ARGS)
+
+sigma: ## Convertit les règles Sigma en requêtes LogQL (pipx install sigma-cli)
+	sigma convert -t loki -p detection/sigma/pipelines/adlab-loki.yml detection/sigma/rules/

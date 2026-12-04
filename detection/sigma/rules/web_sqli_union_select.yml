@@ -1,0 +1,20 @@
+title: Injection SQL UNION SELECT dans l'URL
+id: 3a6d1e0b-5c1f-4f8e-9b7a-2d4c6e8f0a15
+status: experimental
+description: UNION SELECT dans l'URL, encodé ou non. Technique classique d'extraction de données.
+references:
+  - https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/03-sql-injection/README.md
+author: David-f6
+date: 2026-12-04
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri|re|i: '.*union(\+|%20|/\*.*?\*/)+(all(\+|%20)+)?select.*'
+  condition: selection
+falsepositives:
+  - Recherche légitime contenant les mots union et select
+level: high
