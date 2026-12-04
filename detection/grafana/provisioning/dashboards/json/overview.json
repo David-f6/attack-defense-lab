@@ -144,12 +144,27 @@
       ],
       "options": {
         "orientation": "horizontal",
-        "displayMode": "basic",
+        "displayMode": "gradient",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "namePlacement": "top",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "minVizHeight": 16,
+        "maxVizHeight": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "displayName": "${__field.labels.alert_signature}",
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
       }
     },
     {
@@ -181,12 +196,27 @@
       ],
       "options": {
         "orientation": "horizontal",
-        "displayMode": "basic",
+        "displayMode": "gradient",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "namePlacement": "top",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "minVizHeight": 16,
+        "maxVizHeight": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "displayName": "${__field.labels.src_ip}",
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
       }
     },
     {
@@ -210,7 +240,7 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "{job=\"suricata\", event_type=\"alert\"} | json | line_format \"{{.src_ip}}:{{.src_port}} -> {{.dest_ip}}:{{.dest_port}}  [sid {{.alert_signature_id}}] {{.alert_signature}}\"",
+          "expr": "{job=\"suricata\", event_type=\"alert\"} | json | line_format \"{{.proto}} {{.src_ip}}{{if .src_port}}:{{.src_port}}{{end}} -> {{.dest_ip}}{{if .dest_port}}:{{.dest_port}}{{end}}  [sid {{.alert_signature_id}}] {{.alert_signature}}\"",
           "queryType": "range"
         }
       ],
