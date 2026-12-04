@@ -94,6 +94,11 @@ flowchart LR
 | Script de detection testing (Python) | ✅ fait |
 | Alerting Grafana as code (5 règles LogQL, panneau d'alertes) | ✅ fait |
 | CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | ✅ fait |
+| CI de bout en bout : le lab complet + `make test` à chaque push | ✅ fait |
+| Règles Sigma (logs) converties en LogQL | ✅ fait |
+| Carte MITRE ATT&CK Navigator générée depuis les règles | ✅ fait |
+| Playbooks de réponse à incident (5 alertes) | ✅ fait |
+| Règles Emerging Threats Open (option `make et`) | ✅ fait |
 
 ---
 
@@ -142,6 +147,8 @@ Le dashboard **Lab → Attack-Defense Lab - Vue d'ensemble** est provisionné au
 | `make ps` / `make logs s=<service>` | État des conteneurs / suivi des logs |
 | `make shell` | Shell dans le conteneur Kali |
 | `make test` | Rejoue les 6 scénarios et vérifie les alertes (detection testing) |
+| `make sigma` / `make mitre` | Convertit les règles Sigma en LogQL / régénère la carte MITRE |
+| `make et` / `make et-off` | Ajoute ou retire les règles Emerging Threats Open |
 
 ---
 
@@ -307,6 +314,32 @@ make mitre        # régénère docs/mitre/attack-layer.json
 
 La CI vérifie que le calque commité correspond aux règles : ajouter une règle sans régénérer la carte casse le build.
 
+
+### 11. Playbooks de réponse à incident
+
+Détecter ne suffit pas : chaque alerte Grafana a son **playbook** dans [`docs/playbooks/`](docs/playbooks/README.md), relié par `runbook_url` (un clic depuis l'alerte). Ils suivent les phases du NIST SP 800-61 : triage, investigation, confinement, éradication, clôture, avec les requêtes LogQL et les commandes prêtes à l'emploi.
+
+| Alerte | Playbook |
+|---|---|
+| Brute force SSH | [PB-01](docs/playbooks/PB-01-ssh-bruteforce.md) |
+| Connexion SSH réussie | [PB-02](docs/playbooks/PB-02-ssh-success.md) |
+| Attaque web | [PB-03](docs/playbooks/PB-03-web-attack.md) |
+| Reconnaissance | [PB-04](docs/playbooks/PB-04-recon.md) |
+| Tempête d'alertes | [PB-05](docs/playbooks/PB-05-alert-storm.md) |
+
+Le confinement s'appuie sur l'architecture : le routeur étant le seul chemin, une règle `iptables` bloque l'attaquant pour toutes les cibles à la fois.
+
+### 12. Option : règles Emerging Threats Open
+
+```bash
+make et        # télécharge ET Open avec suricata-update et relance Suricata
+make et-off    # revient aux 14 règles du lab
+```
+
+[ET Open](https://rules.emergingthreats.net/) est le jeu de règles communautaire le plus utilisé avec Suricata : des dizaines de milliers de signatures (scanners, malwares, exploits connus). Il tourne **en plus** des règles du lab grâce au fichier [`docker-compose.et.yml`](docker-compose.et.yml), qui passe Suricata de `-S` (règles du lab uniquement) à `-s` (règles du lab ajoutées à celles de suricata-update).
+
+C'est volontairement une option : un jeu de règles généraliste génère beaucoup plus d'alertes (dont des alertes de type `ET INFO` peu utiles ici) et demande du **tuning** pour rester exploitable. Comparer le dashboard avec et sans ET est un bon exercice de réduction du bruit. La CI vérifie à chaque push que les règles du lab se chargent avec la dernière version d'ET Open.
+
 ---
 
 ## Scénarios
@@ -330,6 +363,7 @@ Chaque fiche détaille les commandes d'attaque, ce que la détection doit voir, 
 attack-defense-lab/
 ├── Makefile                      # cycle de vie en une commande
 ├── docker-compose.yml            # réseaux, routeur, IDS, cibles, supervision
+├── docker-compose.et.yml         # option : règles Emerging Threats Open
 ├── .env.example                  # variables documentées ; le vrai .env est ignoré par Git
 ├── attacker/kali/                # image Kali + route automatique
 ├── network/router/               # routeur : forwarding, deny par défaut, SNAT
@@ -340,7 +374,7 @@ attack-defense-lab/
 │   ├── alloy/config.alloy        # collecte des logs vers Loki
 │   ├── loki/loki.yml             # stockage des logs
 │   └── grafana/provisioning/     # datasource, dashboard et alertes en tant que code
-├── docs/                         # config WSL2, captures, calque MITRE
+├── docs/                         # playbooks, calque MITRE, captures, config WSL2
 ├── tools/mitre_layer.py          # génère la carte ATT&CK Navigator
 ├── scenarios/                    # 6 scénarios documentés (attaque, détection, remédiation)
 ├── tests/detection_test.py       # detection testing automatisé
@@ -390,7 +424,7 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 
 - **Socket Docker monté dans Alloy** : `:ro` ne rend **pas** l'API Docker en lecture seule. Quiconque accède au socket peut lancer des conteneurs, donc obtenir root sur l'hôte. Acceptable pour un lab local. En production, il faudrait intercaler un *socket proxy* n'autorisant que `GET /containers`.
 - **Images `latest` / rolling** : DVWA ne publie que `latest`, et Kali est une distribution rolling. À terme, ces images seront épinglées par digest.
-- **Pas de règles Emerging Threats** : seules les règles locales sont chargées pour l'instant.
+- **Emerging Threats en option** : `make et` les active, mais le detection testing (`make test`, CI) tourne avec les seules règles du lab pour rester rapide et déterministe.
 - **Pas de HTTPS** : les cibles parlent HTTP en clair, ce qui permet à Suricata d'inspecter les requêtes. En production, il faudrait terminer TLS sur un reverse proxy ou s'appuyer sur un WAF.
 - **Trivy en CI est informatif** : les cibles sont volontairement vulnérables, le scan de configuration ne bloque donc pas la CI. Seul le scan de secrets est bloquant.
 

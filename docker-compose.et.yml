@@ -1,0 +1,24 @@
+# =====================================================================
+# Option : règles Emerging Threats Open en plus des règles du lab.
+#   make et       télécharge ET Open puis relance Suricata avec ce fichier
+#   make et-off   revient aux seules règles du lab
+# Sans ce fichier, Suricata charge UNIQUEMENT local.rules (-S, exclusif).
+# =====================================================================
+
+services:
+  suricata:
+    # -s (et non -S) : local.rules s'AJOUTE aux règles de la config,
+    # c'est-à-dire /var/lib/suricata/rules/suricata.rules écrit par suricata-update
+    command:
+      - "-i"
+      - "attack0"
+      - "-s"
+      - "/lab-rules/local.rules"
+      - "--set"
+      - "vars.address-groups.HOME_NET=[10.10.20.0/24]"
+    volumes:
+      - suricata-et:/var/lib/suricata
+
+volumes:
+  suricata-et:
+    name: adlab-suricata-et     # nom fixe : make et le remplit avec suricata-update
