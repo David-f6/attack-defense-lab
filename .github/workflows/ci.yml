@@ -72,3 +72,46 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git --redact --verbose /repo
+  
+  # Detection testing de bout en bout : on lance le vrai lab sur le runner
+  # et on rejoue les 6 scénarios. Une règle cassée, une image mise à jour qui
+  # change de comportement ou un réseau mal configuré font échouer la PR.
+  e2e:
+    name: Detection testing (lab complet)
+    runs-on: ubuntu-latest
+    needs: [lint, stack]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construire et lancer le lab
+        run: make up
+      - name: Attendre que les cibles répondent
+        run: |
+          ready() {
+            docker exec adlab-kali curl -s -o /dev/null --max-time 3 http://10.10.20.10/ &&
+            docker exec adlab-kali curl -s -o /dev/null --max-time 3 http://10.10.20.11:3000/ &&
+            docker exec adlab-kali timeout 3 bash -c '</dev/tcp/10.10.20.12/22'
+          }
+          for i in $(seq 1 60); do
+            if ready; then echo "Cibles prêtes après $((i * 5)) s"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Les cibles ne répondent pas après 5 minutes"
+          docker compose ps
+          exit 1
+      - name: Rejouer les scénarios
+        run: make test ARGS="--wait 10"
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "## Detection testing"
+            echo '```json'
+            cat reports/detection-report.json 2>/dev/null || echo "pas de rapport"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs des conteneurs (en cas d'échec)
+        if: failure()
+        run: docker compose logs --tail 100
