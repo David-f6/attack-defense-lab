@@ -3,6 +3,7 @@
 > Un **lab d'attaque / défense** 100 % local, gratuit et isolé, qui tourne sur un seul PC avec Docker.
 > On attaque des cibles vulnérables depuis un conteneur Kali, chaque paquet traverse un point de passage surveillé par un IDS, et on vérifie que chaque attaque lève l'alerte attendue.
 
+![CI](https://github.com/David-f6/attack-defense-lab/actions/workflows/ci.yml/badge.svg)
 ![status](https://img.shields.io/badge/statut-en%20cours-orange)
 ![docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
 ![ids](https://img.shields.io/badge/IDS-Suricata%208-EF3B2D)
@@ -27,7 +28,7 @@ L'auteur décline toute responsabilité en cas d'usage détourné.
 
 | Domaine | Ce que le lab démontre |
 |---|---|
-| **Offensif** | Reconnaissance, brute-force, exploitation web (SQLi, XSS, upload de webshell) depuis un conteneur Kali |
+| **Offensif** | Reconnaissance, brute-force, exploitation web (SQLi, XSS, brute force SSH, fichiers exposés) depuis un conteneur Kali |
 | **Défensif** | IDS réseau (Suricata) sur un point de passage unique, règles perso, collecte de logs, tableaux de bord d'alertes |
 | **DevOps** | Profils Docker Compose, cycle de vie en une commande (`make up/down/reset`), hygiène des secrets, CI (lint, Trivy, gitleaks) |
 | **Detection engineering** | Un script Python rejoue chaque scénario et vérifie que l'alerte attendue a bien été levée |
@@ -88,11 +89,11 @@ flowchart LR
 | Cibles : SSH faible, DVWA + MariaDB, Juice Shop | ✅ fait |
 | Conteneur Kali (route automatique via le routeur) | ✅ fait |
 | Loki + Alloy + Grafana (collecte Suricata, sshd, Apache, Juice Shop) | ✅ fait |
-| Dashboard Grafana provisionné | 🚧 en cours |
-| 5+ scénarios documentés (`/scenarios`) | 📋 prévu |
-| Script de detection testing (Python) | 📋 prévu |
+| Dashboard Grafana provisionné | ✅ fait |
+| 6 scénarios documentés (`/scenarios`) + 14 règles Suricata | ✅ fait |
+| Script de detection testing (Python) | ✅ fait |
 | Profil `full` : cibles FTP/SMB + Metasploit | 📋 prévu |
-| CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | 📋 prévu |
+| CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | ✅ fait |
 
 ---
 
@@ -136,6 +137,7 @@ Grafana : http://127.0.0.1:3000. Identifiants : `grep GRAFANA_ADMIN .env`.
 | `make reset` | Détruit tout (volumes compris) et repart de zéro |
 | `make ps` / `make logs s=<service>` | État des conteneurs / suivi des logs |
 | `make shell` | Shell dans le conteneur Kali |
+| `make test` | Rejoue les 6 scénarios et vérifie les alertes (detection testing) |
 
 ---
 
@@ -214,6 +216,37 @@ alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers l
 
 Pour recharger après modification : `docker restart adlab-suricata`.
 
+### 7. Detection testing : tout vérifier en une commande
+
+```bash
+make test
+```
+
+```text
+▶ [03] Injection SQL (Juice Shop) (T1190)
+   ✅ sid 1030001 : LAB WEB SQLi tautologie dans le corps de requete
+   ✅ sid 1030002 : LAB WEB SQLi UNION SELECT dans l'URI
+...
+Résultat : 14/14 détections confirmées
+```
+
+Le script [`tests/detection_test.py`](tests/detection_test.py) rejoue chaque scénario depuis Kali, lit `eve.json` et échoue si une alerte attendue manque. C'est un **test de non-régression des détections** : après chaque modification de règle, on sait immédiatement si on a cassé quelque chose.
+
+---
+
+## Scénarios
+
+| # | Scénario | MITRE ATT&CK | Cible |
+|---|---|---|---|
+| 01 | [Scan de ports et de services](scenarios/01-port-scan/README.md) | T1046 | toutes |
+| 02 | [Brute force SSH](scenarios/02-ssh-bruteforce/README.md) | T1110.001 | ssh-weak |
+| 03 | [Injection SQL](scenarios/03-sql-injection/README.md) | T1190 | Juice Shop |
+| 04 | [Cross-site scripting](scenarios/04-xss/README.md) | T1059.007 | Juice Shop |
+| 05 | [Découverte de contenu web](scenarios/05-web-discovery/README.md) | T1595.003 | DVWA |
+| 06 | [Fichiers sensibles exposés](scenarios/06-sensitive-files/README.md) | T1083 | Juice Shop |
+
+Chaque fiche détaille les commandes d'attaque, ce que la détection doit voir, les règles Suricata, les requêtes LogQL, la remédiation et les **limites** de chaque détection (comment la contourner).
+
 ---
 
 ## Arborescence
@@ -230,9 +263,11 @@ attack-defense-lab/
 │   ├── suricata/rules/           # règles Suricata perso
 │   ├── alloy/config.alloy        # collecte des logs vers Loki
 │   ├── loki/loki.yml             # stockage des logs
-│   └── grafana/provisioning/     # datasource (et bientôt dashboards) en tant que code
+│   └── grafana/provisioning/     # datasource + dashboard en tant que code
 ├── docs/                         # config WSL2, captures
-└── scenarios/                    # (prévu) scénarios d'attaque documentés
+├── scenarios/                    # 6 scénarios documentés (attaque, détection, remédiation)
+├── tests/detection_test.py       # detection testing automatisé
+└── .github/workflows/ci.yml      # lint, validation compose et règles, Trivy, gitleaks
 ```
 
 ---
@@ -279,6 +314,9 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 - **Socket Docker monté dans Alloy** : `:ro` ne rend **pas** l'API Docker en lecture seule. Quiconque accède au socket peut lancer des conteneurs, donc obtenir root sur l'hôte. Acceptable pour un lab local. En production, il faudrait intercaler un *socket proxy* n'autorisant que `GET /containers`.
 - **Images `latest` / rolling** : DVWA ne publie que `latest`, et Kali est une distribution rolling. À terme, ces images seront épinglées par digest.
 - **Pas de règles Emerging Threats** : seules les règles locales sont chargées pour l'instant.
+- **Pas de HTTPS** : les cibles parlent HTTP en clair, ce qui permet à Suricata d'inspecter les requêtes. En production, il faudrait terminer TLS sur un reverse proxy ou s'appuyer sur un WAF.
+- **Profil `full`** (FTP, SMB, Metasploit) : pas encore implémenté.
+- **Trivy en CI est informatif** : les cibles sont volontairement vulnérables, le scan de configuration ne bloque donc pas la CI. Seul le scan de secrets est bloquant.
 
 ---
 
