@@ -1,0 +1,10 @@
+# Charge au démarrage tous les dashboards JSON du dossier json/ (dashboards as code)
+apiVersion: 1
+providers:
+  - name: adlab
+    folder: Lab
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
