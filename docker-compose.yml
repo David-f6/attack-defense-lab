@@ -1,0 +1,35 @@
+# =====================================================================
+# attack-defense-lab - topologie
+#   kali --(net_attack)--> router/IDS --(net_targets)--> cibles
+#   Aucun réseau "internal" n'a de sortie vers l'hôte ou Internet.
+# =====================================================================
+
+networks:
+  net_attack:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+  net_targets:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.10.20.0/24
+  net_monitor:          # pas "internal" : Grafana doit publier un port
+    ipam:
+      config:
+        - subnet: 10.10.30.0/24
+
+services:
+  router:
+    image: alpine:3.22
+    container_name: adlab-router
+    hostname: router
+    profiles: [light, full]
+    command: ["sleep", "infinity"]   # provisoire, remplacé en 2.2
+    networks:
+      net_attack:
+        ipv4_address: 10.10.10.254
+      net_targets:
+        ipv4_address: 10.10.20.254
+    restart: unless-stopped
