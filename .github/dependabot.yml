@@ -1,5 +1,8 @@
 # Dependabot : propose une PR par mois quand une dépendance épinglée a une
 # nouvelle version. Rien n'est mis à jour sans relecture.
+# Les versions majeures des images sont ignorées : elles peuvent casser les
+# scénarios (routes Juice Shop, provisioning Grafana...) et se font à la main,
+# après un make reset && make test.
 version: 2
 updates:
   # Actions épinglées par SHA : Dependabot met à jour le SHA et le commentaire de version
@@ -15,12 +18,18 @@ updates:
       - /targets/ssh-weak
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   # Images du docker-compose.yml (Grafana, Loki, Alloy, Suricata, MariaDB...)
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       compose-images:
         patterns: ["*"]
