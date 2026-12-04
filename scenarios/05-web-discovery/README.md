@@ -7,7 +7,6 @@
 | **Attaquant** | `kali` (10.10.10.10) |
 | **Cible** | DVWA (10.10.20.10) |
 | **Détection** | Suricata (`1050001`, `1050002`) + logs Apache dans Loki |
-| **Profil** | `light` |
 
 ## Objectif
 

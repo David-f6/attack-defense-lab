@@ -8,7 +8,6 @@
 | **Attaquant** | `kali` (10.10.10.10) |
 | **Cible** | Juice Shop (10.10.20.11:3000), recherche de produits |
 | **Détection** | Suricata (`1040001`, `1040002`) + logs Juice Shop |
-| **Profil** | `light` |
 
 ## Objectif
 

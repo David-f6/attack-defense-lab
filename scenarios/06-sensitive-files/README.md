@@ -8,7 +8,6 @@
 | **Attaquant** | `kali` (10.10.10.10) |
 | **Cible** | Juice Shop (10.10.20.11:3000), répertoire `/ftp` |
 | **Détection** | Suricata (`1060001`, `1060002`) |
-| **Profil** | `light` |
 
 ## Objectif
 
