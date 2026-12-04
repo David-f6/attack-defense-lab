@@ -10,7 +10,7 @@ SHELL := /bin/bash
 
 COMPOSE := docker compose
 
-.PHONY: help check env up down reset ps logs shell test sigma mitre
+.PHONY: et et-off help check env up down reset ps logs shell test sigma mitre
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -63,3 +63,10 @@ sigma: ## Convertit les règles Sigma en requêtes LogQL (pipx install sigma-cli
 
 mitre: ## Régénère la carte MITRE ATT&CK (docs/mitre/attack-layer.json)
 	python3 tools/mitre_layer.py
+
+et: ## Ajoute les règles Emerging Threats Open (des dizaines de milliers de règles)
+	docker run --rm -v adlab-suricata-et:/var/lib/suricata --entrypoint suricata-update jasonish/suricata:8.0
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.et.yml up -d suricata
+
+et-off: ## Revient aux seules règles du lab
+	$(COMPOSE) up -d suricata

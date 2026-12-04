@@ -89,5 +89,20 @@ local.file_match "juice" {
 
 loki.source.file "juice" {
   targets    = local.file_match.juice.targets
+  forward_to = [loki.process.juice.receiver]
+}
+
+// Horodatage = celui écrit dans la ligne ([04/Dec/2026:18:33:39 +0000]),
+// pas l'heure de lecture : sinon une relecture du fichier date tout "maintenant"
+loki.process "juice" {
+  stage.regex {
+    expression = `\[(?P<ts>\d{2}/\w{3}/\d{4}:\d{2}:\d{2}:\d{2} [+-]\d{4})\]`
+  }
+
+  stage.timestamp {
+    source = "ts"
+    format = "02/Jan/2006:15:04:05 -0700"
+  }
+
   forward_to = [loki.write.local.receiver]
 }
