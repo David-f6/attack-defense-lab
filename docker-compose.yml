@@ -36,6 +36,33 @@ services:
     networks:
       net_attack:
         ipv4_address: 10.10.10.254
+        interface_name: attack0
       net_targets:
         ipv4_address: 10.10.20.254
+        interface_name: targets0
     restart: unless-stopped
+
+  suricata:
+    image: jasonish/suricata:8.0
+    container_name: adlab-suricata
+    profiles: [light, full]
+    network_mode: "service:router"     # partage la pile réseau du routeur
+    depends_on:
+      router:
+        condition: service_started
+        restart: true                  # si le routeur redémarre, Suricata suit
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    command:
+      - "-i"
+      - "attack0"
+      - "-s"
+      - "/lab-rules/local.rules"
+      - "--set"
+      - "vars.address-groups.HOME_NET=[10.10.20.0/24]"
+    volumes:
+      - ./detection/suricata/rules:/lab-rules:ro
+      - suricata-logs:/var/log/suricata
+    restart: unless-stopped
+
+volumes:
+  suricata-logs:

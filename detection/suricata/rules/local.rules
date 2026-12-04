@@ -1,0 +1,5 @@
+# attack-defense-lab - règles perso
+# Plage de SID 1000000-1999999 : réservée aux règles locales (pas de collision
+# avec les règles publiques type Emerging Threats, qui commencent à 2000000).
+
+alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers le reseau cibles"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
