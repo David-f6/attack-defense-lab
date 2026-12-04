@@ -286,7 +286,7 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 
 *À ajouter :* dashboard d'alertes Grafana, chronologie des alertes Suricata, rapport de detection testing.
 
-<!-- ![Dashboard Grafana](docs/screenshots/grafana-alerts.png) -->
+![Dashboard Grafana](docs/screenshots/dashboard.png)
 
 ---
 
