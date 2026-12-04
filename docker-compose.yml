@@ -17,6 +17,8 @@ networks:
     ipam:
       config:
         - subnet: 10.10.20.0/24
+  net_dvwa_db:          # réseau privé DVWA <-> MariaDB (même sous-réseau : bridge OK)
+    internal: true
   net_monitor:          # pas "internal" : Grafana doit publier un port
     ipam:
       config:
@@ -78,5 +80,46 @@ services:
         ipv4_address: 10.10.20.12
     restart: unless-stopped
 
+  dvwa-db:
+    image: mariadb:10.11
+    container_name: adlab-dvwa-db
+    profiles: [light, full]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DVWA_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: ${DVWA_DB_PASSWORD}
+    volumes:
+      - dvwa-db:/var/lib/mysql
+    networks:
+      - net_dvwa_db
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  dvwa:
+    image: ghcr.io/digininja/dvwa:latest
+    container_name: adlab-dvwa
+    hostname: dvwa
+    profiles: [light, full]
+    environment:
+      DB_SERVER: dvwa-db
+      DB_DATABASE: dvwa
+      DB_USER: dvwa
+      DB_PASSWORD: ${DVWA_DB_PASSWORD}
+      DEFAULT_SECURITY_LEVEL: low
+    depends_on:
+      dvwa-db:
+        condition: service_healthy
+    networks:
+      net_targets:
+        ipv4_address: 10.10.20.10
+      net_dvwa_db: {}
+    restart: unless-stopped
+
 volumes:
   suricata-logs:
+  dvwa-db:
