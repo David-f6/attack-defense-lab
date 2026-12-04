@@ -6,11 +6,13 @@
 
 networks:
   net_attack:
+    driver: macvlan       # bridge = filtré par DOCKER-INTERNAL ; macvlan = L2 pur
     internal: true
     ipam:
       config:
         - subnet: 10.10.10.0/24
   net_targets:
+    driver: macvlan
     internal: true
     ipam:
       config:
@@ -22,11 +24,15 @@ networks:
 
 services:
   router:
-    image: alpine:3.22
+    build: ./network/router
+    image: adlab/router:local
     container_name: adlab-router
     hostname: router
     profiles: [light, full]
-    command: ["sleep", "infinity"]   # provisoire, remplacé en 2.2
+    init: true
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: "1"
     networks:
       net_attack:
         ipv4_address: 10.10.10.254
