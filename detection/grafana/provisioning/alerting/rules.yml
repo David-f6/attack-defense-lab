@@ -1,0 +1,214 @@
+# Règles d'alerte Grafana provisionnées (alerting as code).
+# Chaque règle : A = requête LogQL, B = réduction à une valeur, C = seuil.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: lab-detections
+    folder: Lab
+    interval: 1m
+    rules:
+      - uid: adlab-ssh-bruteforce
+        title: Brute force SSH
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum by (service) (count_over_time({service="ssh-weak"} |= "Failed password" [5m]))
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 5
+        labels:
+          severity: critical
+          source: adlab
+        annotations:
+          summary: Brute force SSH sur {{ $labels.service }}
+          description: '{{ $values.B }} échecs d''authentification SSH en 5 minutes.'
+          runbook_url: https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/02-ssh-bruteforce/README.md
+      - uid: adlab-ssh-success
+        title: Connexion SSH réussie
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum by (service) (count_over_time({service="ssh-weak"} |= "Accepted password" [5m]))
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        labels:
+          severity: warning
+          source: adlab
+        annotations:
+          summary: Connexion SSH réussie sur {{ $labels.service }}
+          description: 'Une authentification par mot de passe a réussi. À corréler avec l''alerte Brute force SSH : succès après échecs = compte compromis.'
+          runbook_url: https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/02-ssh-bruteforce/README.md
+      - uid: adlab-web-attack
+        title: Attaque web détectée par Suricata
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum by (attacker) (count_over_time({job="suricata", event_type="alert"} | json | label_format attacker="{{.flow_src_ip}}" | attacker != "" | alert_category="Web Application Attack" [5m]))
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        labels:
+          severity: critical
+          source: adlab
+        annotations:
+          summary: Attaque web depuis {{ $labels.attacker }}
+          description: '{{ $values.B }} alertes Suricata de catégorie Web Application Attack (SQLi, XSS, octet nul) en 5 minutes.'
+          runbook_url: https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/README.md
+      - uid: adlab-recon
+        title: Reconnaissance détectée par Suricata
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum by (attacker) (count_over_time({job="suricata", event_type="alert"} | json | label_format attacker="{{.flow_src_ip}}" | attacker != "" | alert_category="Attempted Information Leak" [5m]))
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+        labels:
+          severity: warning
+          source: adlab
+        annotations:
+          summary: Reconnaissance depuis {{ $labels.attacker }}
+          description: '{{ $values.B }} alertes de reconnaissance (scan de ports, gobuster, sondes nmap) en 5 minutes.'
+          runbook_url: https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/01-port-scan/README.md
+      - uid: adlab-alert-storm
+        title: Tempête d'alertes IDS
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: sum by (attacker) (count_over_time({job="suricata", event_type="alert"} | json | label_format attacker="{{.flow_src_ip}}" | attacker != "" [5m]))
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 50
+        labels:
+          severity: critical
+          source: adlab
+        annotations:
+          summary: Plus de 50 alertes IDS depuis {{ $labels.attacker }}
+          description: '{{ $values.B }} alertes Suricata en 5 minutes depuis la même source : attaque automatisée probable.'
+          runbook_url: https://github.com/David-f6/attack-defense-lab/blob/main/scenarios/README.md
