@@ -7,7 +7,6 @@
 | **Attaquant** | `kali` (10.10.10.10) |
 | **Cible** | ssh-weak (10.10.20.12), compte `admin` au mot de passe faible |
 | **Détection** | Suricata (`1020001`, `1020002`) + logs sshd dans Loki |
-| **Profil** | `light` |
 
 ## Objectif
 

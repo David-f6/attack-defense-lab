@@ -42,10 +42,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: Valider docker-compose.yml (profil full)
+      - name: Valider docker-compose.yml
         run: |
           cp .env.example .env
-          docker compose --profile full config --quiet
+          docker compose config --quiet
       - name: Valider la syntaxe des règles Suricata
         run: |
           docker run --rm -v "$PWD/detection/suricata/rules:/lab-rules:ro" \

@@ -1,11 +1,12 @@
 FROM kalilinux/kali-rolling
 
-# Outils de base du lab (Metasploit vit dans son propre conteneur, profil full)
+# Boîte à outils de l'attaquant : nmap, gobuster (+ wordlists dirb) et curl servent
+# aux scénarios ; sqlmap, hydra et nikto restent pour l'exploration libre.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       nmap sqlmap hydra nikto gobuster dirb wordlists \
       curl wget netcat-traditional iproute2 iputils-ping dnsutils \
-      openssh-client ftp smbclient python3 python3-requests jq ca-certificates \
+      openssh-client python3 python3-requests jq ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

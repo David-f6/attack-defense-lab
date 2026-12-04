@@ -4,7 +4,7 @@
 > On attaque des cibles vulnérables depuis un conteneur Kali, chaque paquet traverse un point de passage surveillé par un IDS, et on vérifie que chaque attaque lève l'alerte attendue.
 
 ![CI](https://github.com/David-f6/attack-defense-lab/actions/workflows/ci.yml/badge.svg)
-![status](https://img.shields.io/badge/statut-en%20cours-orange)
+![status](https://img.shields.io/badge/statut-fonctionnel-brightgreen)
 ![docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
 ![ids](https://img.shields.io/badge/IDS-Suricata%208-EF3B2D)
 ![logs](https://img.shields.io/badge/logs-Grafana%20%2B%20Loki-F46800?logo=grafana&logoColor=white)
@@ -30,7 +30,7 @@ L'auteur décline toute responsabilité en cas d'usage détourné.
 |---|---|
 | **Offensif** | Reconnaissance, brute-force, exploitation web (SQLi, XSS, brute force SSH, fichiers exposés) depuis un conteneur Kali |
 | **Défensif** | IDS réseau (Suricata) sur un point de passage unique, règles perso, collecte de logs, tableaux de bord d'alertes |
-| **DevOps** | Profils Docker Compose, cycle de vie en une commande (`make up/down/reset`), hygiène des secrets, CI (lint, Trivy, gitleaks) |
+| **DevOps** | Docker Compose, cycle de vie en une commande (`make up/down/reset`), hygiène des secrets, CI (lint, Trivy, gitleaks) |
 | **Detection engineering** | Un script Python rejoue chaque scénario et vérifie que l'alerte attendue a bien été levée |
 
 ---
@@ -93,7 +93,6 @@ flowchart LR
 | 6 scénarios documentés (`/scenarios`) + 14 règles Suricata | ✅ fait |
 | Script de detection testing (Python) | ✅ fait |
 | Alerting Grafana as code (5 règles LogQL, panneau d'alertes) | ✅ fait |
-| Profil `full` : cibles FTP/SMB + Metasploit | 📋 prévu |
 | CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | ✅ fait |
 
 ---
@@ -104,8 +103,8 @@ flowchart LR
 |---|---|---|
 | OS | Linux, ou Windows 11 + WSL2 | Windows 11 + WSL2 (Ubuntu) |
 | Docker | Docker Engine 28+ / Docker Desktop avec Compose v2.36+ | Docker Desktop 4.101, Engine 29, Compose 5.8 |
-| RAM pour Docker | 4 Go (`light`), 6 Go (`full`) | 12 Go |
-| Disque | ~15 Go (`light`), ~30 Go (`full`) | |
+| RAM pour Docker | 4 Go | 12 Go |
+| Disque | ~15 Go | |
 | CPU | x86_64 | AMD Ryzen AI 9 340 |
 | Outils | `make`, `git`, `openssl`, Python 3 | |
 
@@ -120,7 +119,7 @@ git clone git@github.com:David-f6/attack-defense-lab.git
 cd attack-defense-lab
 
 make check        # vérifie Docker, Compose, la mémoire et l'emplacement du repo
-make up           # crée le .env (mots de passe aléatoires) puis lance le profil light
+make up           # crée le .env (mots de passe aléatoires) puis lance le lab
 make shell        # ouvre un shell dans Kali
 make down         # arrête tout (données conservées)
 make reset        # supprime conteneurs, volumes et réseaux, puis relance
@@ -128,12 +127,16 @@ make reset        # supprime conteneurs, volumes et réseaux, puis relance
 
 Grafana : http://127.0.0.1:3000. Identifiants : `grep GRAFANA_ADMIN .env`.
 
+Le dashboard **Lab → Attack-Defense Lab - Vue d'ensemble** est provisionné au démarrage. Après avoir rejoué les scénarios, il ressemble à ceci : chaque règle a levé son alerte, et une seule source d'attaque, Kali (`10.10.10.10`).
+
+![Dashboard Grafana après un make test : compteur d'alertes, chronologie par signature, top signatures et top IP sources](docs/screenshots/dashboard.png)
+
 | Commande | Description |
 |---|---|
 | `make help` | Liste les commandes |
 | `make check` | Vérifie les prérequis |
 | `make env` | Crée `.env` depuis `.env.example` avec des secrets aléatoires (idempotent) |
-| `make up [PROFILE=light\|full]` | Construit et lance le lab |
+| `make up` | Construit et lance le lab |
 | `make down` | Arrête le lab |
 | `make reset` | Détruit tout (volumes compris) et repart de zéro |
 | `make ps` / `make logs s=<service>` | État des conteneurs / suivi des logs |
@@ -183,6 +186,10 @@ La source est la **vraie IP de l'attaquant** (`10.10.10.10`), pas l'adresse SNAT
 {service="dvwa"} |= "Nmap Scripting Engine"
 ```
 
+Côté Apache, le scan `nmap -sV -sC` de l'exemple 1 est bien visible : User-Agent `Nmap Scripting Engine`, sonde `/nmaplowercheck…` et rafale de 404. La source est `10.10.20.254`, le routeur, à cause du SNAT (voir l'exemple suivant).
+
+![Panneau Accès web : requêtes nmap NSE dans les logs Apache de DVWA](docs/screenshots/web.png)
+
 ### 4. Corréler deux sources
 
 À cause du SNAT, sshd voit le routeur comme source. L'horodatage relie l'alerte réseau à l'événement applicatif :
@@ -191,6 +198,14 @@ La source est la **vraie IP de l'attaquant** (`10.10.10.10`), pas l'adresse SNAT
 |---|---|---|
 | 14:16:01.708 | Suricata | **qui** : `10.10.10.10` → `10.10.20.12` |
 | 14:16:02.427 | sshd | **quoi** : connexion sur le port 22, fermée sans authentification |
+
+Les deux panneaux du dashboard montrent ces mêmes événements. Suricata voit la vraie source :
+
+![Flux d'alertes Suricata : 10.10.10.10 vers les trois cibles](docs/screenshots/suricata.png)
+
+sshd, lui, ne voit que le routeur (`10.10.20.254`), une seconde plus tard :
+
+![Panneau SSH : connexions vues depuis 10.10.20.254](docs/screenshots/ssh.png)
 
 ### 5. Vérifier le pare-feu du routeur
 
@@ -223,16 +238,9 @@ Pour recharger après modification : `docker restart adlab-suricata`.
 make test
 ```
 
-```text
-▶ [03] Injection SQL (Juice Shop) (T1190)
-   ✅ sid 1030001 : LAB WEB SQLi tautologie dans le corps de requete
-   ✅ sid 1030002 : LAB WEB SQLi UNION SELECT dans l'URI
-...
-Résultat : 14/14 détections confirmées
-```
+![Sortie de make test : les 6 scénarios rejoués, 14 détections confirmées](docs/screenshots/test.png)
 
 Le script [`tests/detection_test.py`](tests/detection_test.py) rejoue chaque scénario depuis Kali, lit `eve.json` et échoue si une alerte attendue manque. C'est un **test de non-régression des détections** : après chaque modification de règle, on sait immédiatement si on a cassé quelque chose.
-
 
 ### 8. Alertes Grafana : de la détection à la notification
 
@@ -246,7 +254,11 @@ Les règles d'alerte sont provisionnées comme le reste ([`rules.yml`](detection
 | Reconnaissance | alertes Suricata `Attempted Information Leak`, par IP source | > 0 | warning |
 | Tempête d'alertes | toutes les alertes Suricata, par IP source | > 50 | critical |
 
-Chaque règle suit le modèle **A → B → C** : A interroge Loki, B réduit le résultat à un nombre, C le compare au seuil. Le `sum by (src_ip)` crée **une alerte par attaquant** (alerting multidimensionnel). Après `make test`, elles passent en *Firing* dans **Alerting → Alert rules** et dans le dernier panneau du dashboard.
+Chaque règle suit le modèle **A → B → C** : A interroge Loki, B réduit le résultat à un nombre, C le compare au seuil. Le `sum by (attacker)` crée **une alerte par attaquant** (alerting multidimensionnel). Après `make test`, elles passent en *Firing* dans **Alerting → Alert rules** et dans le dernier panneau du dashboard :
+
+![Panneau Alertes Grafana en cours : attaque web, brute force SSH, connexion SSH réussie et reconnaissance en Firing](docs/screenshots/alerting.png)
+
+La *tempête d'alertes* reste normalement au repos : un `make test` complet produit une trentaine d'alertes, sous le seuil de 50.
 
 ---
 
@@ -270,7 +282,7 @@ Chaque fiche détaille les commandes d'attaque, ce que la détection doit voir, 
 ```text
 attack-defense-lab/
 ├── Makefile                      # cycle de vie en une commande
-├── docker-compose.yml            # réseaux, routeur, IDS, cibles, supervision (profils light / full)
+├── docker-compose.yml            # réseaux, routeur, IDS, cibles, supervision
 ├── .env.example                  # variables documentées ; le vrai .env est ignoré par Git
 ├── attacker/kali/                # image Kali + route automatique
 ├── network/router/               # routeur : forwarding, deny par défaut, SNAT
@@ -279,11 +291,11 @@ attack-defense-lab/
 │   ├── suricata/rules/           # règles Suricata perso
 │   ├── alloy/config.alloy        # collecte des logs vers Loki
 │   ├── loki/loki.yml             # stockage des logs
-│   └── grafana/provisioning/     # datasource + dashboard en tant que code
+│   └── grafana/provisioning/     # datasource, dashboard et alertes en tant que code
 ├── docs/                         # config WSL2, captures
 ├── scenarios/                    # 6 scénarios documentés (attaque, détection, remédiation)
 ├── tests/detection_test.py       # detection testing automatisé
-└── .github/workflows/ci.yml      # lint, validation compose et règles, Trivy, gitleaks
+└── .github/                     # CI (lint, compose, règles, Trivy, gitleaks) + Dependabot
 ```
 
 ---
@@ -331,52 +343,7 @@ Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par 
 - **Images `latest` / rolling** : DVWA ne publie que `latest`, et Kali est une distribution rolling. À terme, ces images seront épinglées par digest.
 - **Pas de règles Emerging Threats** : seules les règles locales sont chargées pour l'instant.
 - **Pas de HTTPS** : les cibles parlent HTTP en clair, ce qui permet à Suricata d'inspecter les requêtes. En production, il faudrait terminer TLS sur un reverse proxy ou s'appuyer sur un WAF.
-- **Profil `full`** (FTP, SMB, Metasploit) : pas encore implémenté.
 - **Trivy en CI est informatif** : les cibles sont volontairement vulnérables, le scan de configuration ne bloque donc pas la CI. Seul le scan de secrets est bloquant.
-
----
-
-## Captures d'écran
-
-![Dashboard Grafana](docs/screenshots/dashboard.png)
-
-
-
-
-
-
-![Dashboard SSH](docs/screenshots/ssh.png)
-
-
-
-
-
-
-![Dashboard Suricata](docs/screenshots/suricata.png)
-
-
-
-
-
-
-![Dashboard Web](docs/screenshots/web.png)
-
-
-
-
-
-
-
-![Dashboard Alertes](docs/screenshots/alerting.png)
-
-
-
-
-
-
-
-![Exemple Test](docs/screenshots/test.png)
-
 
 ---
 

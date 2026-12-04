@@ -30,7 +30,6 @@ services:
     image: adlab/kali:local
     container_name: adlab-kali
     hostname: kali
-    profiles: [light, full]
     init: true
     cap_add: [NET_ADMIN, NET_RAW]
     depends_on: [router]
@@ -44,7 +43,6 @@ services:
     image: adlab/router:local
     container_name: adlab-router
     hostname: router
-    profiles: [light, full]
     init: true
     cap_add: [NET_ADMIN, NET_RAW]
     sysctls:
@@ -61,7 +59,6 @@ services:
   suricata:
     image: jasonish/suricata:8.0
     container_name: adlab-suricata
-    profiles: [light, full]
     network_mode: "service:router"     # partage la pile réseau du routeur
     depends_on:
       router:
@@ -85,7 +82,6 @@ services:
     image: adlab/ssh-weak:local
     container_name: adlab-ssh-weak
     hostname: ssh-weak
-    profiles: [light, full]
     environment:
       SSH_USER: ${SSH_WEAK_USER}
       SSH_PASSWORD: ${SSH_WEAK_PASSWORD}
@@ -97,7 +93,6 @@ services:
   dvwa-db:
     image: mariadb:10.11
     container_name: adlab-dvwa-db
-    profiles: [light, full]
     environment:
       MYSQL_ROOT_PASSWORD: ${DVWA_DB_ROOT_PASSWORD}
       MYSQL_DATABASE: dvwa
@@ -118,7 +113,6 @@ services:
     image: ghcr.io/digininja/dvwa:latest
     container_name: adlab-dvwa
     hostname: dvwa
-    profiles: [light, full]
     environment:
       DB_SERVER: dvwa-db
       DB_DATABASE: dvwa
@@ -138,7 +132,6 @@ services:
     image: bkimminich/juice-shop:v17.3.0
     container_name: adlab-juice-shop
     hostname: juice-shop
-    profiles: [light, full]
     environment:
       NODE_ENV: unsafe        # active aussi les challenges désactivés par défaut en conteneur
     volumes:
@@ -151,7 +144,6 @@ services:
   loki:
     image: grafana/loki:3.5.0
     container_name: adlab-loki
-    profiles: [light, full]
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./detection/loki/loki.yml:/etc/loki/loki.yml:ro
@@ -163,7 +155,6 @@ services:
   grafana:
     image: grafana/grafana:12.0.0
     container_name: adlab-grafana
-    profiles: [light, full]
     depends_on: [loki]
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
@@ -184,7 +175,6 @@ services:
   alloy:
     image: grafana/alloy:v1.9.0
     container_name: adlab-alloy
-    profiles: [light, full]
     depends_on: [loki]
     command:
       - run

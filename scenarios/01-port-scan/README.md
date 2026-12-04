@@ -7,7 +7,6 @@
 | **Attaquant** | `kali` (10.10.10.10) |
 | **Cibles** | DVWA (10.10.20.10), Juice Shop (10.10.20.11), ssh-weak (10.10.20.12) |
 | **Détection** | Suricata (règles `1010001` à `1010003`) + logs applicatifs dans Loki |
-| **Profil** | `light` |
 
 ## Objectif
 
