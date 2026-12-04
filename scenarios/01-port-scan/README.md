@@ -51,11 +51,12 @@ Dans [`detection/suricata/rules/local.rules`](../../detection/suricata/rules/loc
 
 ```
 alert tcp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN rafale de SYN (scan de ports probable)"; flags:S,12; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:1010001; rev:1;)
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN User-Agent Nmap Scripting Engine"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; classtype:attempted-recon; sid:1010002; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN User-Agent Nmap Scripting Engine"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; sid:1010002; rev:2;)
 alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN sonde nmaplowercheck"; flow:established,to_server; http.uri; content:"/nmaplowercheck"; startswith; classtype:attempted-recon; sid:1010003; rev:1;)
 ```
 
 - `threshold: type both` : une alerte au maximum par fenêtre de 10 s et par source, au lieu d'une par paquet (évite l'*alert fatigue*).
+- `threshold: type limit` (règle `1010002`) : on alerte sur la **première** requête NSE, puis on se tait 60 s. Sans ça, chaque requête de nmap produirait une alerte.
 - `http.user_agent` / `http.uri` : *sticky buffers*, la recherche porte uniquement sur ce champ HTTP.
 - Protocole `http` : la règle s'applique quel que soit le port (80 et 3000).
 
