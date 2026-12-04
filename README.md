@@ -1,35 +1,36 @@
 # attack-defense-lab
 
-> A 100% local, free and isolated **attack / defense lab** running on a single PC with Docker.
-> Attack vulnerable targets from a Kali container, watch every packet cross a monitored chokepoint, and prove that each attack raises the expected alert.
+> Un **lab d'attaque / défense** 100 % local, gratuit et isolé, qui tourne sur un seul PC avec Docker.
+> On attaque des cibles vulnérables depuis un conteneur Kali, chaque paquet traverse un point de passage surveillé par un IDS, et on vérifie que chaque attaque lève l'alerte attendue.
 
-![status](https://img.shields.io/badge/status-work%20in%20progress-orange)
+![status](https://img.shields.io/badge/statut-en%20cours-orange)
 ![docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
 ![ids](https://img.shields.io/badge/IDS-Suricata%208-EF3B2D)
-![license](https://img.shields.io/badge/license-MIT-green)
+![logs](https://img.shields.io/badge/logs-Grafana%20%2B%20Loki-F46800?logo=grafana&logoColor=white)
+![license](https://img.shields.io/badge/licence-MIT-green)
 
 ---
 
-## ⚠️ Legal disclaimer
+## ⚠️ Avertissement légal
 
-This project contains **intentionally vulnerable services**. It is meant for **local, educational use only**.
+Ce projet contient des **services volontairement vulnérables**. Il est destiné à un **usage strictement local et pédagogique**.
 
-- Never expose the targets to a network you do not own, and never to the Internet.
-- Only use the attack techniques documented here against the containers of this lab.
-- Attacking systems without explicit written authorization is illegal (in France: articles 323-1 and following of the Code pénal).
+- N'exposez jamais les cibles sur un réseau qui ne vous appartient pas, ni sur Internet.
+- N'utilisez les techniques d'attaque documentées ici que contre les conteneurs de ce lab.
+- Accéder ou se maintenir frauduleusement dans un système sans autorisation écrite est un délit (articles 323-1 et suivants du Code pénal).
 
-The author accepts no liability for any misuse.
+L'auteur décline toute responsabilité en cas d'usage détourné.
 
 ---
 
-## Why this lab?
+## Pourquoi ce lab ?
 
-| Skill area | What the lab demonstrates |
+| Domaine | Ce que le lab démontre |
 |---|---|
-| **Offensive** | Recon, brute-force, web exploitation (SQLi, XSS, webshell upload) from a Kali container |
-| **Defensive** | Network IDS (Suricata) on a single chokepoint, custom rules, log collection, alert dashboards |
-| **DevOps** | Docker Compose profiles, one-command lifecycle (`make up/down/reset`), secrets hygiene, CI (lint, Trivy, gitleaks) |
-| **Detection engineering** | A Python harness replays each scenario and asserts the expected alert was raised |
+| **Offensif** | Reconnaissance, brute-force, exploitation web (SQLi, XSS, upload de webshell) depuis un conteneur Kali |
+| **Défensif** | IDS réseau (Suricata) sur un point de passage unique, règles perso, collecte de logs, tableaux de bord d'alertes |
+| **DevOps** | Profils Docker Compose, cycle de vie en une commande (`make up/down/reset`), hygiène des secrets, CI (lint, Trivy, gitleaks) |
+| **Detection engineering** | Un script Python rejoue chaque scénario et vérifie que l'alerte attendue a bien été levée |
 
 ---
 
@@ -37,20 +38,22 @@ The author accepts no liability for any misuse.
 
 ```mermaid
 flowchart LR
-    subgraph ATTACK["net_attack · 10.10.10.0/24 · internal"]
-        kali["Kali attacker<br/>10.10.10.10"]
+    subgraph ATTACK["net_attack · 10.10.10.0/24 · interne"]
+        kali["Kali (attaquant)<br/>10.10.10.10"]
     end
 
-    subgraph GW["Chokepoint"]
-        router["router<br/>attack0 .254 ⇄ targets0 .254<br/>default-deny FORWARD + SNAT"]
-        suricata["Suricata 8<br/>AF_PACKET on attack0"]
+    subgraph GW["Point de passage"]
+        router["routeur<br/>attack0 .254 ⇄ targets0 .254<br/>FORWARD deny par défaut + SNAT"]
+        suricata["Suricata 8<br/>AF_PACKET sur attack0"]
     end
 
-    subgraph TARGETS["net_targets · 10.10.20.0/24 · internal"]
+    subgraph TARGETS["net_targets · 10.10.20.0/24 · interne"]
         dvwa["DVWA<br/>.10"]
         juice["Juice Shop<br/>.11"]
         ssh["ssh-weak<br/>.12"]
     end
+
+    db[("MariaDB<br/>réseau privé")]
 
     subgraph MONITOR["net_monitor · 10.10.30.0/24"]
         alloy["Grafana Alloy"] --> loki["Loki"] --> grafana["Grafana<br/>127.0.0.1:3000"]
@@ -60,123 +63,133 @@ flowchart LR
     router --> dvwa
     router --> juice
     router --> ssh
+    dvwa --- db
     suricata -. "eve.json" .-> alloy
-    TARGETS -. "access / auth logs" .-> alloy
+    TARGETS -. "logs accès / auth" .-> alloy
 ```
 
-**Key properties**
+**Propriétés clés**
 
-- **Segmented**: attacker and targets live on two separate internal networks. The only path between them is the `router` container.
-- **Monitored chokepoint**: Suricata shares the router's network namespace and sniffs the **attack-side** interface, *before* SNAT, so every alert carries the real attacker IP.
-- **Egress-filtered**: the router only forwards `attack → targets`. A compromised target cannot open a connection back to the attacker (no direct reverse shell).
-- **Isolated**: no target publishes a port on the host. The only exposed service is Grafana, bound to `127.0.0.1`.
+- **Segmentation** : l'attaquant et les cibles sont sur deux réseaux internes distincts. Le seul chemin entre eux passe par le conteneur `router`.
+- **Point de passage surveillé** : Suricata partage la pile réseau du routeur et écoute l'interface **côté attaque**, *avant* le SNAT. Chaque alerte porte donc la vraie IP de l'attaquant.
+- **Filtrage en sortie** : le routeur ne transfère que dans le sens `attaque → cibles`. Une cible compromise ne peut pas ouvrir de connexion vers l'attaquant (pas de reverse shell direct).
+- **Architecture 3-tiers** : la base de DVWA est sur un réseau privé, inaccessible depuis l'attaquant.
+- **Isolation** : aucune cible ne publie de port sur l'hôte. Seules les interfaces de Grafana et d'Alloy sont exposées, et uniquement sur `127.0.0.1`.
 
 ---
 
-## Project status
+## Avancement
 
-| Component | Status |
+| Composant | Statut |
 |---|---|
-| Repo skeleton, `Makefile`, `.env` handling | ✅ done |
-| Segmented networks + router (forwarding, default-deny, SNAT) | ✅ done |
-| Suricata on the chokepoint + first custom rule | ✅ done |
-| Weak SSH target | 🚧 in progress |
-| DVWA, Juice Shop, FTP/SMB targets | 📋 planned |
-| Kali attacker image | 📋 planned |
-| Loki + Alloy + Grafana dashboards | 📋 planned |
-| 5+ documented scenarios (`/scenarios`) | 📋 planned |
-| Detection-testing harness (Python) | 📋 planned |
-| GitHub Actions CI (yamllint, ruff, compose, Trivy, gitleaks) | 📋 planned |
+| Squelette du repo, `Makefile`, gestion du `.env` | ✅ fait |
+| Réseaux segmentés + routeur (forwarding, deny par défaut, SNAT) | ✅ fait |
+| Suricata sur le point de passage + première règle perso | ✅ fait |
+| Cibles : SSH faible, DVWA + MariaDB, Juice Shop | ✅ fait |
+| Conteneur Kali (route automatique via le routeur) | ✅ fait |
+| Loki + Alloy + Grafana (collecte Suricata, sshd, Apache, Juice Shop) | ✅ fait |
+| Dashboard Grafana provisionné | 🚧 en cours |
+| 5+ scénarios documentés (`/scenarios`) | 📋 prévu |
+| Script de detection testing (Python) | 📋 prévu |
+| Profil `full` : cibles FTP/SMB + Metasploit | 📋 prévu |
+| CI GitHub Actions (yamllint, ruff, compose, Trivy, gitleaks) | 📋 prévu |
 
 ---
 
-## Prerequisites
+## Prérequis
 
-| | Minimum | Tested on |
+| | Minimum | Testé sur |
 |---|---|---|
-| OS | Linux, or Windows 11 + WSL2 | Windows 11 + WSL2 (Ubuntu) |
-| Docker | Docker Engine 28+ / Docker Desktop with Compose v2.36+ | Docker Desktop 4.101, Engine 29, Compose 5.8 |
-| RAM for Docker | 4 GB (`light`), 6 GB (`full`) | 12 GB |
-| Disk | ~15 GB (`light`), ~30 GB (`full`) | |
+| OS | Linux, ou Windows 11 + WSL2 | Windows 11 + WSL2 (Ubuntu) |
+| Docker | Docker Engine 28+ / Docker Desktop avec Compose v2.36+ | Docker Desktop 4.101, Engine 29, Compose 5.8 |
+| RAM pour Docker | 4 Go (`light`), 6 Go (`full`) | 12 Go |
+| Disque | ~15 Go (`light`), ~30 Go (`full`) | |
 | CPU | x86_64 | AMD Ryzen AI 9 340 |
-| Tools | `make`, `git`, `openssl`, Python 3 | |
+| Outils | `make`, `git`, `openssl`, Python 3 | |
 
-> **WSL2 users**: clone the repo **inside** the Linux filesystem (`~/…`), not under `/mnt/c/…`, and see [`docs/wslconfig.example`](docs/wslconfig.example) to cap the VM memory.
+> **Sous WSL2** : clonez le repo **dans** le système de fichiers Linux (`~/…`), pas sous `/mnt/c/…`, et utilisez [`docs/wslconfig.example`](docs/wslconfig.example) pour plafonner la mémoire de la VM.
 
 ---
 
-## Quick start
+## Démarrage rapide
 
 ```bash
 git clone git@github.com:David-f6/attack-defense-lab.git
 cd attack-defense-lab
 
-make check        # verifies Docker, Compose, memory and repo location
-make up           # creates .env with random passwords, then starts the light profile
-make ps           # container status
-make down         # stops everything (data kept)
-make reset        # wipes containers, volumes and networks, then restarts
+make check        # vérifie Docker, Compose, la mémoire et l'emplacement du repo
+make up           # crée le .env (mots de passe aléatoires) puis lance le profil light
+make shell        # ouvre un shell dans Kali
+make down         # arrête tout (données conservées)
+make reset        # supprime conteneurs, volumes et réseaux, puis relance
 ```
 
-Full profile (adds Metasploit and network targets):
+Grafana : http://127.0.0.1:3000. Identifiants : `grep GRAFANA_ADMIN .env`.
 
-```bash
-make up PROFILE=full
-```
-
-| Command | Description |
+| Commande | Description |
 |---|---|
-| `make help` | List all commands |
-| `make check` | Check prerequisites |
-| `make env` | Create `.env` from `.env.example` with random secrets (idempotent) |
-| `make up [PROFILE=light\|full]` | Build and start the lab |
-| `make down` | Stop the lab |
-| `make reset` | Destroy everything (incl. volumes) and start fresh |
-| `make ps` / `make logs s=<service>` | Status / follow logs |
-| `make shell` | Shell into the Kali container |
+| `make help` | Liste les commandes |
+| `make check` | Vérifie les prérequis |
+| `make env` | Crée `.env` depuis `.env.example` avec des secrets aléatoires (idempotent) |
+| `make up [PROFILE=light\|full]` | Construit et lance le lab |
+| `make down` | Arrête le lab |
+| `make reset` | Détruit tout (volumes compris) et repart de zéro |
+| `make ps` / `make logs s=<service>` | État des conteneurs / suivi des logs |
+| `make shell` | Shell dans le conteneur Kali |
 
 ---
 
-## Examples
+## Exemples
 
-### 1. Prove the chokepoint works
-
-Start a throwaway "attacker" and a throwaway "target", then ping across the router:
+### 1. Reconnaissance depuis Kali
 
 ```bash
-make up
-docker run -d --rm --name probe-target --network adlab_net_targets --ip 10.10.20.99 alpine:3.22 sleep 600
-
-docker run --rm --network adlab_net_attack --cap-add NET_ADMIN alpine:3.22 \
-  sh -c 'ip route add 10.10.20.0/24 via 10.10.10.254 && ping -c3 -W2 10.10.20.99'
+make shell
+nmap -sV -p 22,80,3000 10.10.20.10-12
 ```
 
 ```text
-64 bytes from 10.10.20.99: seq=0 ttl=63 time=0.444 ms
+10.10.20.10  80/tcp   open  http  Apache httpd 2.4.69 ((Debian))
+10.10.20.11  3000/tcp open  ppp?  (OWASP Juice Shop)
+10.10.20.12  22/tcp   open  ssh   OpenSSH 9.2p1 Debian 2+deb12u10
 ```
 
-`ttl=63` means exactly one routed hop: the router.
-
-### 2. Read the alert Suricata raised
+### 2. L'alerte vue par Suricata
 
 ```bash
 docker exec adlab-suricata tail -n 1 /var/log/suricata/fast.log
 ```
 
 ```text
-[**] [1:1000001:1] LAB ICMP echo request vers le reseau cibles [**] [Classification: Misc activity] [Priority: 3] {ICMP} 10.10.10.1:8 -> 10.10.20.99:0
+[**] [1:1000001:1] LAB ICMP echo request vers le reseau cibles [**] [Classification: Misc activity] [Priority: 3] {ICMP} 10.10.10.10:8 -> 10.10.20.12:0
 ```
 
-The source is the **real attacker IP** (`10.10.10.x`), not the router's SNAT address.
+La source est la **vraie IP de l'attaquant** (`10.10.10.10`), pas l'adresse SNAT du routeur.
 
-The same alert in EVE JSON (the format shipped to Loki):
+### 3. Les mêmes événements dans Grafana (Explore → Loki)
 
-```bash
-docker exec adlab-suricata cat /var/log/suricata/eve.json \
-  | grep '"event_type":"alert"' | tail -1 | python3 -m json.tool
+```logql
+# Alertes Suricata, lisibles
+{job="suricata", event_type="alert"} | json
+  | line_format "{{.src_ip}} -> {{.dest_ip}}  {{.alert_signature}}"
+
+# Logs d'authentification SSH
+{service="ssh-weak"}
+
+# Logs d'accès Apache de DVWA, filtrés sur les sondes nmap
+{service="dvwa"} |= "Nmap Scripting Engine"
 ```
 
-### 3. Check the router firewall counters
+### 4. Corréler deux sources
+
+À cause du SNAT, sshd voit le routeur comme source. L'horodatage relie l'alerte réseau à l'événement applicatif :
+
+| Heure | Source | Information |
+|---|---|---|
+| 14:16:01.708 | Suricata | **qui** : `10.10.10.10` → `10.10.20.12` |
+| 14:16:02.427 | sshd | **quoi** : connexion sur le port 22, fermée sans authentification |
+
+### 5. Vérifier le pare-feu du routeur
 
 ```bash
 docker exec adlab-router iptables -L FORWARD -v -n
@@ -189,81 +202,94 @@ Chain FORWARD (policy DROP 0 packets, 0 bytes)
     1    84 ACCEPT  all  --  attack0  targets0  0.0.0.0/0  0.0.0.0/0
 ```
 
-Only the first packet of a flow hits the `attack0 → targets0` rule. Conntrack handles the rest.
+Seul le premier paquet d'un flux passe par la règle `attack0 → targets0`. Conntrack gère la suite.
 
-### 4. Write your own rule
+### 6. Écrire sa propre règle
 
-Rules live in [`detection/suricata/rules/local.rules`](detection/suricata/rules/local.rules) (SID range `1000000-1999999`, reserved for local rules):
+Les règles sont dans [`detection/suricata/rules/local.rules`](detection/suricata/rules/local.rules) (plage de SID `1000000-1999999`, réservée aux règles locales) :
 
 ```text
 alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers le reseau cibles"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
 ```
 
-Reload after editing:
-
-```bash
-docker restart adlab-suricata
-```
+Pour recharger après modification : `docker restart adlab-suricata`.
 
 ---
 
-## Repository layout
+## Arborescence
 
 ```text
 attack-defense-lab/
-├── Makefile                    # one-command lifecycle
-├── docker-compose.yml          # networks, router, IDS, targets (profiles: light / full)
-├── .env.example                # documented variables; real .env is git-ignored
-├── network/router/             # router image: forwarding, default-deny, SNAT
-├── detection/suricata/rules/   # custom Suricata rules
-├── targets/                    # intentionally vulnerable services
-├── docs/                       # WSL2 config, screenshots
-└── scenarios/                  # (planned) documented attack scenarios
+├── Makefile                      # cycle de vie en une commande
+├── docker-compose.yml            # réseaux, routeur, IDS, cibles, supervision (profils light / full)
+├── .env.example                  # variables documentées ; le vrai .env est ignoré par Git
+├── attacker/kali/                # image Kali + route automatique
+├── network/router/               # routeur : forwarding, deny par défaut, SNAT
+├── targets/ssh-weak/             # serveur SSH volontairement faible
+├── detection/
+│   ├── suricata/rules/           # règles Suricata perso
+│   ├── alloy/config.alloy        # collecte des logs vers Loki
+│   ├── loki/loki.yml             # stockage des logs
+│   └── grafana/provisioning/     # datasource (et bientôt dashboards) en tant que code
+├── docs/                         # config WSL2, captures
+└── scenarios/                    # (prévu) scénarios d'attaque documentés
 ```
 
 ---
 
-## Design decisions
+## Choix de conception
 
-### Why Grafana + Loki instead of Wazuh or ELK?
+### Pourquoi Grafana + Loki plutôt que Wazuh ou ELK ?
 
-| Stack | RAM (approx.) | Notes |
+| Stack | RAM (approx.) | Remarques |
 |---|---|---|
-| Wazuh | 4–6 GB | Great HIDS, but the indexer (OpenSearch) needs `vm.max_map_count` tuning and agents in every target |
-| ELK | 2–4 GB for Elasticsearch alone | Same `vm.max_map_count` pitfall on WSL2 |
-| **Grafana + Loki + Alloy** | **~0.5–1 GB** | Ingests Suricata `eve.json` and Docker logs natively, LogQL is enough for detection queries |
+| Wazuh | 4–6 Go | Excellent HIDS, mais l'indexeur (OpenSearch) exige de régler `vm.max_map_count` et des agents dans chaque cible |
+| ELK | 2–4 Go pour Elasticsearch seul | Même piège `vm.max_map_count` sous WSL2 |
+| **Grafana + Loki + Alloy** | **~0,5–1 Go** | Lit nativement l'`eve.json` de Suricata et les logs Docker, LogQL suffit pour les requêtes de détection |
 
-The lightweight stack leaves the RAM budget to targets and the attacker, and avoids kernel tuning on WSL2.
+La stack légère laisse le budget RAM aux cibles et à l'attaquant, et évite tout réglage du noyau sous WSL2.
 
-### Why macvlan instead of bridge networks?
+### Pourquoi macvlan plutôt que des réseaux bridge ?
 
-On an `internal: true` **bridge** network, Docker (29, nftables backend) installs rules that drop any packet whose destination is outside the bridge subnet:
+Sur un réseau **bridge** `internal: true`, Docker (v29, backend nftables) installe des règles qui jettent tout paquet dont la destination est hors du sous-réseau du bridge :
 
 ```text
 iifname "br-2ab638dee410" ip daddr != 10.10.10.0/24 counter drop
 ```
 
-A container therefore **cannot route** between two internal bridges: packets are dropped by the host before reaching the router. Using **macvlan** (internal, no parent interface) gives pure L2 segments that bypass host filtering while still having no way out, so the router stays the only path.
+Un conteneur **ne peut donc pas router** entre deux bridges internes : les paquets sont jetés par l'hôte avant d'atteindre le routeur. Avec **macvlan** (interne, sans interface parente), on obtient des segments L2 purs qui échappent au filtrage de l'hôte, sans aucune sortie. Le routeur reste le seul chemin.
 
-### Why SNAT on the router?
+### Pourquoi du SNAT sur le routeur ?
 
-Targets such as Juice Shop ship without a shell, so a return route cannot be added inside them. The router masquerades traffic leaving `targets0`, and conntrack handles the replies.
-Trade-off: target-side logs (web access, SSH auth) see the router IP (`10.10.20.254`). The real attacker IP is preserved in Suricata alerts, which sniff **before** SNAT.
+Certaines cibles (Juice Shop) sont livrées sans shell : impossible d'y ajouter une route de retour. Le routeur masque donc le trafic qui sort par `targets0`, et conntrack gère les réponses.
+Compromis : les logs côté cibles (accès web, auth SSH) voient l'IP du routeur (`10.10.20.254`). La vraie IP de l'attaquant est conservée dans les alertes Suricata, qui écoutent **avant** le SNAT, et la corrélation se fait par l'horodatage.
 
-### Why named interfaces (`attack0`, `targets0`)?
+### Pourquoi des interfaces nommées (`attack0`, `targets0`) ?
 
-Docker does not guarantee `eth0`/`eth1` ordering across restarts. Compose's `interface_name` pins stable names, so Suricata always listens on the right side. The router entrypoint also detects interfaces by IP as a safety net.
+Docker ne garantit pas l'ordre `eth0`/`eth1` d'un redémarrage à l'autre. L'option `interface_name` de Compose fixe des noms stables, pour que Suricata écoute toujours le bon côté. L'entrypoint du routeur détecte en plus les interfaces par leur IP, par sécurité.
 
----
+### Pourquoi un seul label Loki par source ?
 
-## Screenshots
-
-*To be added:* Grafana alert dashboard, Suricata alert timeline, detection-test report.
-
-<!-- ![Grafana dashboard](docs/screenshots/grafana-alerts.png) -->
+Loki n'indexe que les labels. Mettre l'IP source en label créerait un flux par IP (explosion de **cardinalité**). On garde des labels à faible cardinalité (`job`, `event_type`, `service`) et on filtre le reste à la requête avec `| json`.
 
 ---
 
-## License
+## Limites connues
 
-[MIT](LICENSE). The vulnerable applications used as targets keep their own licenses.
+- **Socket Docker monté dans Alloy** : `:ro` ne rend **pas** l'API Docker en lecture seule. Quiconque accède au socket peut lancer des conteneurs, donc obtenir root sur l'hôte. Acceptable pour un lab local. En production, il faudrait intercaler un *socket proxy* n'autorisant que `GET /containers`.
+- **Images `latest` / rolling** : DVWA ne publie que `latest`, et Kali est une distribution rolling. À terme, ces images seront épinglées par digest.
+- **Pas de règles Emerging Threats** : seules les règles locales sont chargées pour l'instant.
+
+---
+
+## Captures d'écran
+
+*À ajouter :* dashboard d'alertes Grafana, chronologie des alertes Suricata, rapport de detection testing.
+
+<!-- ![Dashboard Grafana](docs/screenshots/grafana-alerts.png) -->
+
+---
+
+## Licence
+
+[MIT](LICENSE). Les applications vulnérables utilisées comme cibles conservent leur propre licence.
