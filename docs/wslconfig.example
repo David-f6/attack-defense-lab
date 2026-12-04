@@ -1,0 +1,10 @@
+# Copier dans C:\Users\<toi>\.wslconfig puis : wsl --shutdown
+# Dimensionné pour 32 Go de RAM physique ; avec 16 Go -> memory=8GB
+[wsl2]
+memory=12GB
+processors=6
+swap=4GB
+
+[experimental]
+autoMemoryReclaim=dropCache
+sparseVhd=true
