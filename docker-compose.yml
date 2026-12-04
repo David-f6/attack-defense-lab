@@ -91,7 +91,7 @@ services:
     restart: unless-stopped
 
   dvwa-db:
-    image: mariadb:10.11
+    image: mariadb:13.0
     container_name: adlab-dvwa-db
     environment:
       MYSQL_ROOT_PASSWORD: ${DVWA_DB_ROOT_PASSWORD}
@@ -129,7 +129,7 @@ services:
     restart: unless-stopped
 
   juice-shop:
-    image: bkimminich/juice-shop:v17.3.0
+    image: bkimminich/juice-shop:v20.5.0
     container_name: adlab-juice-shop
     hostname: juice-shop
     environment:
@@ -142,7 +142,7 @@ services:
     restart: unless-stopped
 
   loki:
-    image: grafana/loki:3.5.0
+    image: grafana/loki:3.7.11
     container_name: adlab-loki
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
@@ -153,7 +153,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:12.0.0
+    image: grafana/grafana:13.3.2
     container_name: adlab-grafana
     depends_on: [loki]
     environment:
@@ -173,7 +173,7 @@ services:
     restart: unless-stopped
 
   alloy:
-    image: grafana/alloy:v1.9.0
+    image: grafana/alloy:v1.22.0
     container_name: adlab-alloy
     depends_on: [loki]
     command:
