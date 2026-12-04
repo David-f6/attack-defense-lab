@@ -1,0 +1,25 @@
+# =====================================================================
+# Falco - détection hôte du lab (appels système)
+#   Sortie JSON sur stdout -> captée par Alloy (job=docker, service=falco)
+#   -> Loki -> Grafana, comme les autres conteneurs adlab.
+# On ne charge QUE nos règles : signal propre, centré sur le lab.
+# =====================================================================
+rules_files:
+  - /etc/falco/rules.d
+
+# Sortie exploitable par Loki
+json_output: true
+json_include_output_property: true
+json_include_tags_property: true
+
+stdout_output:
+  enabled: true
+
+buffered_outputs: false
+log_level: info
+priority: debug            # seuil de chargement des règles (debug = toutes)
+
+# Driver : eBPF moderne, intégré au binaire (aucun module noyau à compiler).
+# Idéal sous WSL2 : nécessite un noyau récent avec BTF (uname -r >= 5.8).
+engine:
+  kind: modern_ebpf
