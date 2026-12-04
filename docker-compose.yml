@@ -25,6 +25,20 @@ networks:
         - subnet: 10.10.30.0/24
 
 services:
+  kali:
+    build: ./attacker/kali
+    image: adlab/kali:local
+    container_name: adlab-kali
+    hostname: kali
+    profiles: [light, full]
+    init: true
+    cap_add: [NET_ADMIN, NET_RAW]
+    depends_on: [router]
+    networks:
+      net_attack:
+        ipv4_address: 10.10.10.10
+    restart: unless-stopped
+
   router:
     build: ./network/router
     image: adlab/router:local
