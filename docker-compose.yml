@@ -120,6 +120,21 @@ services:
       net_dvwa_db: {}
     restart: unless-stopped
 
+  juice-shop:
+    image: bkimminich/juice-shop:v17.3.0
+    container_name: adlab-juice-shop
+    hostname: juice-shop
+    profiles: [light, full]
+    environment:
+      NODE_ENV: unsafe        # active aussi les challenges désactivés par défaut en conteneur
+    volumes:
+      - juice-logs:/juice-shop/logs
+    networks:
+      net_targets:
+        ipv4_address: 10.10.20.11
+    restart: unless-stopped
+
 volumes:
   suricata-logs:
   dvwa-db:
+  juice-logs:
