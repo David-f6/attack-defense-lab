@@ -12,7 +12,7 @@ SHELL := /bin/bash
 PROFILE ?= $(or $(LAB_PROFILE),light)
 COMPOSE := docker compose --profile $(PROFILE)
 
-.PHONY: help check env up down reset ps logs shell
+.PHONY: help check env up down reset ps logs shell test
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -57,3 +57,6 @@ logs: ## Logs en continu (ex. make logs s=suricata)
 
 shell: ## Ouvre un shell dans le conteneur Kali
 	docker compose exec kali bash
+
+test: ## Rejoue les scénarios et vérifie les alertes (ARGS="--only 03")
+	python3 tests/detection_test.py $(ARGS)
