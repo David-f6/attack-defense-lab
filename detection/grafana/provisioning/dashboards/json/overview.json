@@ -13,7 +13,7 @@
     "to": "now"
   },
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "panels": [
     {
@@ -137,8 +137,7 @@
           },
           "refId": "A",
           "expr": "topk(10, sum by (alert_signature) (count_over_time({job=\"suricata\", event_type=\"alert\"} | json [$__range])))",
-          "queryType": "instant",
-          "instant": true,
+          "queryType": "range",
           "legendFormat": "{{alert_signature}}"
         }
       ],
@@ -146,9 +145,9 @@
         "orientation": "horizontal",
         "displayMode": "gradient",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
+          "values": true,
+          "calcs": [],
+          "fields": ""
         },
         "namePlacement": "top",
         "valueMode": "color",
@@ -159,13 +158,35 @@
       "fieldConfig": {
         "defaults": {
           "min": 0,
-          "displayName": "${__field.labels.alert_signature}",
+          "displayName": "${__data.fields.Field}",
           "color": {
             "mode": "continuous-GrYlRd"
           }
         },
         "overrides": []
-      }
+      },
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": [
+              "lastNotNull"
+            ],
+            "mode": "seriesToRows"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Last *",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 4,
@@ -188,19 +209,18 @@
             "uid": "loki"
           },
           "refId": "A",
-          "expr": "topk(10, sum by (src_ip) (count_over_time({job=\"suricata\", event_type=\"alert\"} | json [$__range])))",
-          "queryType": "instant",
-          "instant": true,
-          "legendFormat": "{{src_ip}}"
+          "expr": "topk(10, sum by (attacker) (count_over_time({job=\"suricata\", event_type=\"alert\"} | json | label_format attacker=\"{{.flow_src_ip}}\" | attacker != \"\" [$__range])))",
+          "queryType": "range",
+          "legendFormat": "{{attacker}}"
         }
       ],
       "options": {
         "orientation": "horizontal",
         "displayMode": "gradient",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
+          "values": true,
+          "calcs": [],
+          "fields": ""
         },
         "namePlacement": "top",
         "valueMode": "color",
@@ -211,13 +231,35 @@
       "fieldConfig": {
         "defaults": {
           "min": 0,
-          "displayName": "${__field.labels.src_ip}",
+          "displayName": "${__data.fields.Field}",
           "color": {
             "mode": "continuous-GrYlRd"
           }
         },
         "overrides": []
-      }
+      },
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": [
+              "lastNotNull"
+            ],
+            "mode": "seriesToRows"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Last *",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 5,
@@ -319,6 +361,34 @@
         "showTime": true,
         "sortOrder": "Descending",
         "wrapLogMessage": true
+      }
+    },
+    {
+      "id": 8,
+      "type": "alertlist",
+      "title": "Alertes Grafana en cours",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 7
+      },
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "showInstances": true,
+        "maxItems": 20,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{source=\"adlab\"}",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": false,
+          "normal": false,
+          "error": true
+        }
       }
     }
   ],
