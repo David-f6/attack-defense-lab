@@ -1,0 +1,93 @@
+// =====================================================================
+// Grafana Alloy - collecte des logs du lab vers Loki
+//   1. Suricata  : eve.json (alertes, flux, http, dns...)
+//   2. Docker    : stdout/stderr des conteneurs adlab (sshd, Apache...)
+//   3. Juice Shop: fichiers access.log
+// =====================================================================
+
+// ---------- Destination unique : Loki ----------
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---------- 1. Suricata eve.json ----------
+local.file_match "suricata" {
+  path_targets = [{"__path__" = "/var/log/suricata/eve.json", "job" = "suricata"}]
+}
+
+loki.source.file "suricata" {
+  targets    = local.file_match.suricata.targets
+  forward_to = [loki.process.suricata.receiver]
+}
+
+loki.process "suricata" {
+  // Extrait deux champs du JSON
+  stage.json {
+    expressions = {
+      event_type = "event_type",
+      ts         = "timestamp",
+    }
+  }
+
+  // Les stats internes de Suricata sont volumineuses et inutiles ici
+  stage.drop {
+    source = "event_type"
+    value  = "stats"
+  }
+
+  // L'horodatage du log = celui de l'événement, pas celui de la lecture
+  stage.timestamp {
+    source = "ts"
+    format = "2006-01-02T15:04:05.999999-0700"
+  }
+
+  // Un seul label : event_type (alert, flow, http, dns...) -> faible cardinalité
+  stage.labels {
+    values = { event_type = "" }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// ---------- 2. Logs Docker des conteneurs du lab ----------
+discovery.docker "lab" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=adlab"]
+  }
+}
+
+discovery.relabel "lab" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "lab" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.lab.targets
+  relabel_rules = discovery.relabel.lab.rules
+  labels        = {"job" = "docker"}
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---------- 3. Juice Shop : logs d'accès HTTP (fichiers) ----------
+local.file_match "juice" {
+  path_targets = [{"__path__" = "/var/log/juice-shop/access.log*", "job" = "juice-shop"}]
+}
+
+loki.source.file "juice" {
+  targets    = local.file_match.juice.targets
+  forward_to = [loki.write.local.receiver]
+}

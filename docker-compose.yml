@@ -181,9 +181,32 @@ services:
       - net_monitor
     restart: unless-stopped
 
+  alloy:
+    image: grafana/alloy:v1.9.0
+    container_name: adlab-alloy
+    profiles: [light, full]
+    depends_on: [loki]
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:12345:12345"     # UI de debug du pipeline
+    volumes:
+      - ./detection/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - suricata-logs:/var/log/suricata:ro
+      - juice-logs:/var/log/juice-shop:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    networks:
+      - net_monitor
+    restart: unless-stopped
+
 volumes:
   suricata-logs:
   dvwa-db:
   juice-logs:
   loki-data:
   grafana-data:
+  alloy-data:
