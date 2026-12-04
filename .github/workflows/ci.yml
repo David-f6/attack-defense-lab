@@ -76,7 +76,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git --redact --verbose /repo
-  
+
   # Detection testing de bout en bout : on lance le vrai lab sur le runner
   # et on rejoue les 6 scénarios. Une règle cassée, une image mise à jour qui
   # change de comportement ou un réseau mal configuré font échouer la PR.
