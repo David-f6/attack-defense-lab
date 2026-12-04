@@ -1,5 +1,17 @@
-# attack-defense-lab - règles perso
-# Plage de SID 1000000-1999999 : réservée aux règles locales (pas de collision
-# avec les règles publiques type Emerging Threats, qui commencent à 2000000).
+# =====================================================================
+# Règles locales du lab - plage de SID réservée : 1000000-1999999
+# Convention : 1000001 = test de fumée, 10SSNNN -> SS = n° de scénario
+# =====================================================================
 
+# --- Test de fumée : un ping vers les cibles doit lever une alerte ---
 alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers le reseau cibles"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
+
+# --- Scénario 01 : découverte de services réseau (MITRE T1046) ---
+# Rafale de SYN depuis une même source : 20 SYN en 10 s -> 1 alerte max par fenêtre
+alert tcp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN rafale de SYN (scan de ports probable)"; flags:S,12; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:1010001; rev:1;)
+
+# User-Agent par défaut des scripts NSE de nmap (-sV / -sC)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN User-Agent Nmap Scripting Engine"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; classtype:attempted-recon; sid:1010002; rev:1;)
+
+# Sonde HTTP typique de nmap (fichier aléatoire pour tester les 404)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN sonde nmaplowercheck"; flow:established,to_server; http.uri; content:"/nmaplowercheck"; startswith; classtype:attempted-recon; sid:1010003; rev:1;)
