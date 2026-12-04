@@ -1,0 +1,26 @@
+# Dependabot : propose une PR par mois quand une dépendance épinglée a une
+# nouvelle version. Rien n'est mis à jour sans relecture.
+version: 2
+updates:
+  # Actions épinglées par SHA : Dependabot met à jour le SHA et le commentaire de version
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  # Images de base des Dockerfiles (alpine, debian)
+  - package-ecosystem: docker
+    directories:
+      - /network/router
+      - /targets/ssh-weak
+    schedule:
+      interval: monthly
+
+  # Images du docker-compose.yml (Grafana, Loki, Alloy, Suricata, MariaDB...)
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      compose-images:
+        patterns: ["*"]

@@ -25,7 +25,7 @@ from pathlib import Path
 KALI = "adlab-kali"
 SURICATA = "adlab-suricata"
 EVE = "/var/log/suricata/eve.json"
-REPORT = Path("reports/detection-report.json")
+REPORT = Path(__file__).resolve().parent.parent / "reports" / "detection-report.json"
 
 DVWA = "http://10.10.20.10"
 JUICE = "http://10.10.20.11:3000"
