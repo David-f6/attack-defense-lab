@@ -1,0 +1,26 @@
+# --- Secrets & config locale (JAMAIS commités) ---
+.env
+*.env.local
+docker-compose.override.yml
+
+# --- Données runtime du lab ---
+data/
+logs/
+*.log
+*.pcap
+*.pcapng
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+reports/
+
+# --- OS / éditeurs ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
