@@ -123,7 +123,7 @@
         "x": 0,
         "y": 8,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "loki",
@@ -147,13 +147,18 @@
         "reduceOptions": {
           "values": true,
           "calcs": [],
-          "fields": ""
+          "fields": "",
+          "limit": 10
         },
-        "namePlacement": "top",
+        "namePlacement": "left",
         "valueMode": "color",
         "showUnfilled": true,
         "minVizHeight": 16,
-        "maxVizHeight": 32
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 14
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -196,7 +201,7 @@
         "x": 12,
         "y": 8,
         "w": 12,
-        "h": 8
+        "h": 10
       },
       "datasource": {
         "type": "loki",
@@ -220,13 +225,18 @@
         "reduceOptions": {
           "values": true,
           "calcs": [],
-          "fields": ""
+          "fields": "",
+          "limit": 10
         },
-        "namePlacement": "top",
+        "namePlacement": "left",
         "valueMode": "color",
         "showUnfilled": true,
         "minVizHeight": 16,
-        "maxVizHeight": 32
+        "maxVizHeight": 24,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 14
+        }
       },
       "fieldConfig": {
         "defaults": {
@@ -267,7 +277,7 @@
       "title": "Flux d'alertes Suricata",
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 18,
         "w": 24,
         "h": 9
       },
@@ -298,7 +308,7 @@
       "title": "Authentification SSH (ssh-weak)",
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 27,
         "w": 12,
         "h": 9
       },
@@ -329,7 +339,7 @@
       "title": "Accès web (DVWA + Juice Shop)",
       "gridPos": {
         "x": 12,
-        "y": 25,
+        "y": 27,
         "w": 12,
         "h": 9
       },
@@ -369,7 +379,7 @@
       "title": "Alertes Grafana en cours",
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 36,
         "w": 24,
         "h": 7
       },
