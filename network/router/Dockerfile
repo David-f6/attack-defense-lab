@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.24
 
 # iproute2 : le vrai "ip" (pas BusyBox) ; iptables : filtrage + NAT ; tcpdump : debug
 RUN apk add --no-cache iproute2 iptables tcpdump
