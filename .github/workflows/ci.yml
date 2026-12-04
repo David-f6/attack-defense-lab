@@ -28,14 +28,16 @@ jobs:
         run: yamllint --strict .
       - name: ruff (lint + format)
         run: |
-          ruff check tests/
-          ruff format --check tests/
+          ruff check tests/ tools/
+          ruff format --check tests/ tools/
       - name: shellcheck
         run: shellcheck network/router/entrypoint.sh targets/ssh-weak/entrypoint.sh attacker/kali/entrypoint.sh
       - name: Règles Sigma (conversion en LogQL)
         run: |
           pip install sigma-cli==4.1.1 pysigma-backend-loki==0.17.0
           sigma convert -t loki -p detection/sigma/pipelines/adlab-loki.yml detection/sigma/rules/
+      - name: Carte MITRE à jour
+        run: python3 tools/mitre_layer.py --check
       - name: Plan du detection testing
         run: python3 tests/detection_test.py --list
 

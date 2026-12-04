@@ -4,46 +4,46 @@
 # =====================================================================
 
 # --- Test de fumée : un ping vers les cibles doit lever une alerte ---
-alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers le reseau cibles"; itype:8; classtype:misc-activity; sid:1000001; rev:1;)
+alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB ICMP echo request vers le reseau cibles"; itype:8; classtype:misc-activity; metadata:mitre_tactic_id TA0007, mitre_technique_id T1018; sid:1000001; rev:2;)
 
 # --- Scénario 01 : découverte de services réseau (MITRE T1046) ---
 # Rafale de SYN depuis une même source : 20 SYN en 10 s -> 1 alerte max par fenêtre
-alert tcp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN rafale de SYN (scan de ports probable)"; flags:S,12; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; sid:1010001; rev:1;)
+alert tcp $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN rafale de SYN (scan de ports probable)"; flags:S,12; threshold:type both, track by_src, count 20, seconds 10; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1046; sid:1010001; rev:2;)
 
 # User-Agent par défaut des scripts NSE de nmap (-sV / -sC)
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN User-Agent Nmap Scripting Engine"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; sid:1010002; rev:2;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN User-Agent Nmap Scripting Engine"; flow:established,to_server; http.user_agent; content:"Nmap Scripting Engine"; nocase; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1046; sid:1010002; rev:3;)
 
 # Sonde HTTP typique de nmap (fichier aléatoire pour tester les 404)
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN sonde nmaplowercheck"; flow:established,to_server; http.uri; content:"/nmaplowercheck"; startswith; classtype:attempted-recon; sid:1010003; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB SCAN sonde nmaplowercheck"; flow:established,to_server; http.uri; content:"/nmaplowercheck"; startswith; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1046; sid:1010003; rev:2;)
 
 # --- Scénario 02 : brute force SSH (MITRE T1110.001) ---
 # Plus de 5 nouvelles connexions SSH en 60 s depuis une même source
-alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (msg:"LAB BRUTEFORCE SSH connexions repetees"; flow:to_server; flags:S,12; threshold:type both, track by_src, count 5, seconds 60; classtype:attempted-admin; sid:1020001; rev:1;)
+alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (msg:"LAB BRUTEFORCE SSH connexions repetees"; flow:to_server; flags:S,12; threshold:type both, track by_src, count 5, seconds 60; classtype:attempted-admin; metadata:mitre_tactic_id TA0006, mitre_technique_id T1110.001; sid:1020001; rev:2;)
 
 # Client SSH bâti sur libssh/libssh2 (nmap ssh-brute, hydra...) et non OpenSSH
-alert ssh $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB BRUTEFORCE client SSH automatise (libssh)"; flow:established,to_server; ssh.software; content:"libssh"; nocase; classtype:attempted-admin; sid:1020002; rev:1;)
+alert ssh $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB BRUTEFORCE client SSH automatise (libssh)"; flow:established,to_server; ssh.software; content:"libssh"; nocase; classtype:attempted-admin; metadata:mitre_tactic_id TA0006, mitre_technique_id T1110.001; sid:1020002; rev:2;)
 
 # --- Scénario 03 : injection SQL (MITRE T1190) ---
 # Tautologie de type ' OR 1=1 dans le corps d'une requête (contournement d'authentification)
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB SQLi tautologie dans le corps de requete"; flow:established,to_server; http.request_body; pcre:"/'\s*(or|and)\s+\d+\s*=\s*\d+/i"; classtype:web-application-attack; sid:1030001; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB SQLi tautologie dans le corps de requete"; flow:established,to_server; http.request_body; pcre:"/'\s*(or|and)\s+\d+\s*=\s*\d+/i"; classtype:web-application-attack; metadata:mitre_tactic_id TA0001, mitre_technique_id T1190; sid:1030001; rev:2;)
 
 # UNION SELECT dans l'URI (extraction de données)
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB SQLi UNION SELECT dans l'URI"; flow:established,to_server; http.uri; pcre:"/union(\s|\+|\/\*.*?\*\/)+(all(\s|\+)+)?select/i"; classtype:web-application-attack; sid:1030002; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB SQLi UNION SELECT dans l'URI"; flow:established,to_server; http.uri; pcre:"/union(\s|\+|\/\*.*?\*\/)+(all(\s|\+)+)?select/i"; classtype:web-application-attack; metadata:mitre_tactic_id TA0001, mitre_technique_id T1190; sid:1030002; rev:2;)
 
 # --- Scénario 04 : XSS (MITRE T1059.007) ---
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB XSS balise HTML active dans l'URI"; flow:established,to_server; http.uri; pcre:"/<\s*(script|iframe|svg|img|body)\b/i"; classtype:web-application-attack; sid:1040001; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB XSS balise HTML active dans l'URI"; flow:established,to_server; http.uri; pcre:"/<\s*(script|iframe|svg|img|body)\b/i"; classtype:web-application-attack; metadata:mitre_tactic_id TA0002, mitre_technique_id T1059.007; sid:1040001; rev:2;)
 
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB XSS schema javascript: dans l'URI"; flow:established,to_server; http.uri; content:"javascript:"; nocase; classtype:web-application-attack; sid:1040002; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB XSS schema javascript: dans l'URI"; flow:established,to_server; http.uri; content:"javascript:"; nocase; classtype:web-application-attack; metadata:mitre_tactic_id TA0002, mitre_technique_id T1059.007; sid:1040002; rev:2;)
 
 # --- Scénario 05 : découverte de contenu web (MITRE T1595.003) ---
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB DISCOVERY User-Agent gobuster"; flow:established,to_server; http.user_agent; content:"gobuster"; nocase; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; sid:1050001; rev:2;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB DISCOVERY User-Agent gobuster"; flow:established,to_server; http.user_agent; content:"gobuster"; nocase; threshold:type limit, track by_src, count 1, seconds 60; classtype:attempted-recon; metadata:mitre_tactic_id TA0043, mitre_technique_id T1595.003; sid:1050001; rev:3;)
 
 # Rafale de 404 renvoyés à un même client : 30 en 10 s
-alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB DISCOVERY rafale de reponses 404"; flow:established,to_client; http.stat_code; content:"404"; threshold:type both, track by_dst, count 30, seconds 10; classtype:attempted-recon; sid:1050002; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"LAB DISCOVERY rafale de reponses 404"; flow:established,to_client; http.stat_code; content:"404"; threshold:type both, track by_dst, count 30, seconds 10; classtype:attempted-recon; metadata:mitre_tactic_id TA0043, mitre_technique_id T1595.003; sid:1050002; rev:2;)
 
 # --- Scénario 06 : fichiers sensibles exposés (MITRE T1083) ---
 # Octet nul encodé (%00 / %2500) : contournement de filtre d'extension
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB octet nul encode dans l'URI"; flow:established,to_server; http.uri.raw; pcre:"/%(25)?00/"; classtype:web-application-attack; sid:1060001; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB octet nul encode dans l'URI"; flow:established,to_server; http.uri.raw; pcre:"/%(25)?00/"; classtype:web-application-attack; metadata:mitre_tactic_id TA0007, mitre_technique_id T1083; sid:1060001; rev:2;)
 
 # Accès à un fichier de sauvegarde ou de secrets
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB acces a un fichier sensible (.bak, .kdbx, .sql...)"; flow:established,to_server; http.uri; pcre:"/\.(bak|old|orig|kdbx|sql|env)\b/i"; classtype:attempted-recon; sid:1060002; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"LAB WEB acces a un fichier sensible (.bak, .kdbx, .sql...)"; flow:established,to_server; http.uri; pcre:"/\.(bak|old|orig|kdbx|sql|env)\b/i"; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_technique_id T1083; sid:1060002; rev:2;)

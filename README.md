@@ -282,6 +282,31 @@ make sigma        # affiche la requête LogQL de chaque règle
 
 Le *pipeline* [`adlab-loki.yml`](detection/sigma/pipelines/adlab-loki.yml) fait le lien entre la taxonomie générique de Sigma (`cs-uri`, `cs-user-agent`, `linux/sshd`...) et le lab : choix du flux Loki et découpage du format de log *combined* avec le parser `pattern`. La CI convertit toutes les règles à chaque push : une règle invalide casse le build.
 
+
+### 10. Carte MITRE ATT&CK : la couverture en un coup d'œil
+
+Chaque règle Suricata porte ses identifiants MITRE dans le champ `metadata` (ils apparaissent aussi dans `eve.json`), et chaque règle Sigma dans ses `tags`. Le script [`tools/mitre_layer.py`](tools/mitre_layer.py) les lit et génère un calque [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) : le score d'une technique est le nombre de détections qui la couvrent.
+
+**[➡️ Ouvrir la carte dans ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/#layerURL=https%3A%2F%2Fraw.githubusercontent.com%2FDavid-f6%2Fattack-defense-lab%2Fmain%2Fdocs%2Fmitre%2Fattack-layer.json)**
+
+| Technique | Détections |
+|---|---|
+| T1018 Remote System Discovery | 1 |
+| T1046 Network Service Discovery | 3 |
+| T1059.007 JavaScript | 3 |
+| T1078 Valid Accounts | 1 |
+| T1083 File and Directory Discovery | 3 |
+| T1110.001 Password Guessing | 4 |
+| T1190 Exploit Public-Facing Application | 3 |
+| T1595.002 Vulnerability Scanning | 1 |
+| T1595.003 Wordlist Scanning | 3 |
+
+```bash
+make mitre        # régénère docs/mitre/attack-layer.json
+```
+
+La CI vérifie que le calque commité correspond aux règles : ajouter une règle sans régénérer la carte casse le build.
+
 ---
 
 ## Scénarios
@@ -315,7 +340,8 @@ attack-defense-lab/
 │   ├── alloy/config.alloy        # collecte des logs vers Loki
 │   ├── loki/loki.yml             # stockage des logs
 │   └── grafana/provisioning/     # datasource, dashboard et alertes en tant que code
-├── docs/                         # config WSL2, captures
+├── docs/                         # config WSL2, captures, calque MITRE
+├── tools/mitre_layer.py          # génère la carte ATT&CK Navigator
 ├── scenarios/                    # 6 scénarios documentés (attaque, détection, remédiation)
 ├── tests/detection_test.py       # detection testing automatisé
 └── .github/                     # CI (lint, compose, règles, Trivy, gitleaks) + Dependabot

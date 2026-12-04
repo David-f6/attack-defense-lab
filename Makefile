@@ -10,7 +10,7 @@ SHELL := /bin/bash
 
 COMPOSE := docker compose
 
-.PHONY: help check env up down reset ps logs shell test sigma
+.PHONY: help check env up down reset ps logs shell test sigma mitre
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -60,3 +60,6 @@ test: ## Rejoue les scénarios et vérifie les alertes (ARGS="--only 03")
 
 sigma: ## Convertit les règles Sigma en requêtes LogQL (pipx install sigma-cli)
 	sigma convert -t loki -p detection/sigma/pipelines/adlab-loki.yml detection/sigma/rules/
+
+mitre: ## Régénère la carte MITRE ATT&CK (docs/mitre/attack-layer.json)
+	python3 tools/mitre_layer.py

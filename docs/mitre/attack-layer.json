@@ -1,0 +1,92 @@
+{
+  "name": "attack-defense-lab : couverture de détection",
+  "versions": {
+    "layer": "4.5",
+    "navigator": "5.1.0"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques couvertes par les règles Suricata et Sigma du lab. Score = nombre de détections. Généré par tools/mitre_layer.py, ne pas éditer à la main.",
+  "sorting": 3,
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1018",
+      "score": 1,
+      "comment": "Suricata 1000001 : LAB ICMP echo request vers le reseau cibles",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1046",
+      "score": 3,
+      "comment": "Suricata 1010001 : LAB SCAN rafale de SYN (scan de ports probable) | Suricata 1010002 : LAB SCAN User-Agent Nmap Scripting Engine | Suricata 1010003 : LAB SCAN sonde nmaplowercheck",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1059.007",
+      "score": 3,
+      "comment": "Suricata 1040001 : LAB WEB XSS balise HTML active dans l'URI | Suricata 1040002 : LAB WEB XSS schema javascript: dans l'URI | Sigma web_xss_uri : Cross-site scripting dans l'URL",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1078",
+      "score": 1,
+      "comment": "Sigma ssh_accepted_password : Connexion SSH réussie par mot de passe",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1083",
+      "score": 3,
+      "comment": "Suricata 1060001 : LAB WEB octet nul encode dans l'URI | Suricata 1060002 : LAB WEB acces a un fichier sensible (.bak, .kdbx, .sql...) | Sigma web_sensitive_file : Accès à un fichier de sauvegarde ou de secrets",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1110.001",
+      "score": 4,
+      "comment": "Suricata 1020001 : LAB BRUTEFORCE SSH connexions repetees | Suricata 1020002 : LAB BRUTEFORCE client SSH automatise (libssh) | Sigma ssh_bruteforce : Brute force SSH (plus de 5 échecs en 5 minutes) | Sigma ssh_failed_password : Echec d'authentification SSH par mot de passe",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1190",
+      "score": 3,
+      "comment": "Suricata 1030001 : LAB WEB SQLi tautologie dans le corps de requete | Suricata 1030002 : LAB WEB SQLi UNION SELECT dans l'URI | Sigma web_sqli_union_select : Injection SQL UNION SELECT dans l'URL",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1595.002",
+      "score": 1,
+      "comment": "Sigma web_scanner_user_agent : User-Agent d'un outil de scan web",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1595.003",
+      "score": 3,
+      "comment": "Suricata 1050001 : LAB DISCOVERY User-Agent gobuster | Suricata 1050002 : LAB DISCOVERY rafale de reponses 404 | Sigma web_scanner_user_agent : User-Agent d'un outil de scan web",
+      "enabled": true,
+      "showSubtechniques": true
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#c6e5ff",
+      "#1f6fd1"
+    ],
+    "minValue": 0,
+    "maxValue": 4
+  },
+  "legendItems": [
+    {
+      "label": "Technique détectée par le lab",
+      "color": "#1f6fd1"
+    }
+  ],
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#205b8f"
+}
