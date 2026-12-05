@@ -193,18 +193,6 @@ services:
       - net_monitor
     restart: unless-stopped
 
-  falco:
-    image: falcosecurity/falco:0.45.2
-    container_name: adlab-falco
-    privileged: true                   # eBPF moderne : accès au noyau (compromis assumé en lab)
-    depends_on: [loki]
-    volumes:
-      - ./detection/falco/falco.yaml:/etc/falco/falco.yaml:ro
-      - ./detection/falco/rules:/etc/falco/rules.d:ro
-      - /var/run/docker.sock:/host/var/run/docker.sock   # métadonnées conteneurs
-      - /proc:/host/proc:ro
-      - /etc:/host/etc:ro
-    restart: unless-stopped
 volumes:
   suricata-logs:
   dvwa-db:
