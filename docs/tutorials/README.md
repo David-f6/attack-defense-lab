@@ -38,8 +38,3 @@ curl -s -o /dev/null -w '%{http_code}\n' http://10.10.20.10   # 302 attendu
 
 Garde un deuxième onglet ouvert sur Grafana (http://127.0.0.1:3000,
 **Explore → Loki**) : tu verras les attaques apparaître en direct.
-
-## Modules avancés
-
-- [Module 1 — Détection hôte avec Falco](../falco.md) : attraper l'injection de
-  commandes au niveau des appels système, là où l'IDS réseau est aveugle.
